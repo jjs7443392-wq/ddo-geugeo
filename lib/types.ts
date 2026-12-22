@@ -1,30 +1,32 @@
 /** 화면이 쓰는 모양. GenRank.com 응답에서 필요한 것만 추린다. */
-export type Name = { id: string; name: string };
-
 export type Source = { url: string; title: string; domain: string };
 
-/** AI 서비스 하나가 이번 주에 한 답 */
-export type Answer = {
-  serviceId: string;
-  service: string;
-  /** 답에 나온 순서 그대로 */
-  names: Name[];
-  sources: Source[];
-};
+/** 이번 주 이 질문에 답한 AI 서비스 하나 */
+export type Ai = { id: string; label: string; sources: Source[] };
 
-/** 이름 하나가 주마다 몇 개 서비스의 답에 나왔는지 */
-export type Trail = { id: string; services: number[] };
+/** 그 이름을 말한 AI, 말한 순서, AI가 댄 이유(답에서 그대로 옮긴 한 문장) */
+export type Said = { ai: string; rank: number; why: string | null };
 
-export type GiftWeek = {
+/** kinds: 이름만 보고는 모르는 갈래(풀리오는 안마기)를 AI 답에서 읽은 것 */
+export type Gift = { id: string; slug: string; name: string; said: Said[]; kinds?: string[] };
+
+export type Question = {
   slug: string;
-  question: string;
-  week: string;
-  answers: Answer[];
-  /** 오래된 주부터 */
-  weeks: string[];
-  trails: Trail[];
+  text: string;
+  occasion: Occasion;
+  ais: Ai[];
+  /** 답은 했지만 GenRank.com 기록에 이름이 하나도 없는 AI. 세지 않는 대신 화면에 밝힌다. */
+  silent: string[];
+  /** 말한 AI가 많은 순서, 같으면 먼저 말한 순서 */
+  gifts: Gift[];
 };
 
-export type GiftQuestion = { slug: string; text: string };
+/** gaps: 물었지만 이 주의 답을 받지 못한 질문. 여기 나올 이름을 없다고 하지 않으려고 적어 둔다. */
+export type Book = { week: string; questions: Question[]; gaps?: string[] };
 
-export type Member = { id: number; who: string; serviceId: string };
+/** 이름 하나가 어느 주에 AI 몇 개 가운데 몇 개의 답에 나왔는지 */
+export type WeekCount = { week: string; said: number; asked: number };
+export type Trails = Record<string, WeekCount[]>;
+
+export const OCCASIONS = ["부모님", "개업", "집들이", "명절", "아이", "누구에게나"] as const;
+export type Occasion = (typeof OCCASIONS)[number];

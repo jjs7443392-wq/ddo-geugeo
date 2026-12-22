@@ -1,8 +1,17 @@
-import type { Answer, GiftQuestion, GiftWeek, Trail } from "./types";
+import { unstable_cache } from "next/cache";
+import { cache } from "react";
+import { addDays, today } from "./dates";
+import { GIFT_SLUGS } from "./questions";
+import { sound, toBook, toTrails, type RawHistory, type RawResults } from "./shape";
+import type { Book, Trails } from "./types";
 
 const BASE = process.env.GENRANK_BASE_URL ?? "https://www.genrank.com";
-/** 순위는 일주일에 한 번 바뀐다. 반나절에 한 번만 다시 읽어 한도를 아낀다. */
-const HALF_DAY = 60 * 60 * 12;
+const HOUR = 3600;
+/** 한 주의 답은 바뀌지 않는다. 주가 열쇠에 들어가므로 새 주가 나오면 저절로 새로 읽고, 지난주 답은 새 주를 못 읽을 때를 위해 더 둔다. */
+const KEEP = HOUR * 24 * 16;
+/** 몇 개 빠진 답과 쓸 수 없는 답을 다시 받아 보는 사이. 한 번에 한도 스무 번을 쓴다. */
+const HALF_DAY = 43_200_000;
+const THREE_HOURS = 10_800_000;
 export const TRAIL_WEEKS = 8;
 
 export class GenRankError extends Error {
@@ -14,87 +23,137 @@ export class GenRankError extends Error {
   }
 }
 
-type RawResults = {
-  question: { slug: string; text: string };
-  week_start: string;
-  models: { model_id: string; name: string; weight: number }[];
-  responses: {
-    model_id: string;
-    status: "ok" | "empty" | "failed";
-    entities: { id: string; name: string; rank: number }[];
-    citations: { url: string; domain: string; title: string | null }[];
-  }[];
-};
-type RawHistory = {
-  points: { week_start: string; entity_id: string; model_id: string | null; mentioned: boolean }[];
-};
-type RawCategories = { categories: { key: string; match?: { kind: string } }[] };
-type RawQuestions = { questions: { slug: string; text: string; status: string }[] };
+type RawRuns = { runs: { week_start: string; status: string }[] };
+type RawBulk = { results: RawResults[]; missing?: string[] };
 
-async function read<T>(path: string, params: Record<string, string> = {}): Promise<T> {
+/** 한도를 넘었거나 서버가 멈췄으면 알려 준 시간만큼 다시 부르지 않는다. 그동안은 저장해 둔 답만 쓴다. */
+let rest: { until: number; error: GenRankError } | null = null;
+function restFor(error: GenRankError, seconds: number): GenRankError {
+  const until = Date.now() + seconds * 1000;
+  // 먼저 받은 긴 쉬는 시간을 나중에 온 짧은 것이 줄이지 않게 한다
+  if (!rest || until > rest.until) rest = { until, error };
+  return error;
+}
+
+/** Retry-After는 초로도, 날짜로도 온다 */
+function waitOf(header: string | null): number {
+  const seconds = Number(header) || (Date.parse(header ?? "") - Date.now()) / 1000;
+  return seconds > 0 ? Math.min(seconds, 24 * HOUR) : 0;
+}
+
+async function read<T>(path: string, params: Record<string, string>, revalidate?: number): Promise<T> {
   const key = process.env.GENRANK_API_KEY;
   if (!key) throw new GenRankError(401, "NO_KEY");
+  if (rest && Date.now() < rest.until) throw rest.error;
   const url = new URL(`/api/v2${path}`, BASE);
   url.search = new URLSearchParams({ language: "ko", ...params }).toString();
   const res = await fetch(url, {
     headers: { Authorization: `Bearer ${key}` },
-    next: { revalidate: HALF_DAY },
     signal: AbortSignal.timeout(12_000),
+    ...(revalidate ? { next: { revalidate } } : { cache: "no-store" as const }),
   }).catch(() => {
-    throw new GenRankError(503, "UNREACHABLE");
+    throw restFor(new GenRankError(503, "UNREACHABLE"), 5);
   });
   if (!res.ok) {
     const body = (await res.json().catch(() => ({}))) as { code?: string };
-    throw new GenRankError(res.status, body.code ?? "UNKNOWN");
+    const error = new GenRankError(res.status, body.code ?? "UNKNOWN");
+    if (res.status !== 429 && res.status !== 503) throw error;
+    throw restFor(error, waitOf(res.headers.get("retry-after")) || (res.status === 429 ? 60 : 5));
   }
   return res.json() as Promise<T>;
 }
 
-/** 질문 글에 '선물'이 들어간 질문을 모은다. */
-export async function giftQuestions(): Promise<GiftQuestion[]> {
-  const { categories } = await read<RawCategories>("/categories", { q: "선물", limit: "4" });
-  const lists = await Promise.all(
-    categories.map(({ key }) => read<RawQuestions>(`/categories/${encodeURIComponent(key)}/questions`, { limit: "200" })),
-  );
-  const found = new Map<string, string>();
-  for (const { questions } of lists)
-    for (const q of questions) if (q.status === "active" && q.text.includes("선물")) found.set(q.slug, q.text);
-  return [...found].map(([slug, text]) => ({ slug, text })).sort((a, b) => parentsFirst(a) - parentsFirst(b));
-}
-
-const parentsFirst = (q: GiftQuestion) => (q.text.includes("부모님") ? 0 : 1);
-
-export async function giftWeek(slug: string): Promise<GiftWeek> {
-  const path = `/questions/${encodeURIComponent(slug)}`;
-  const [results, history] = await Promise.all([
-    read<RawResults>(`${path}/results`),
-    read<RawHistory>(`${path}/history`, { weeks: String(TRAIL_WEEKS) }),
-  ]);
-  return toGiftWeek(results, history);
-}
-
-export function toGiftWeek(results: RawResults, history: RawHistory): GiftWeek {
-  const answers = [...results.models]
-    .sort((a, b) => b.weight - a.weight)
-    .flatMap((model): Answer[] => {
-      const response = results.responses.find((r) => r.model_id === model.model_id);
-      if (response?.status !== "ok" || response.entities.length === 0) return [];
-      const names = [...response.entities].sort((a, b) => a.rank - b.rank).map(({ id, name }) => ({ id, name }));
-      const sources = response.citations
-        .filter((c) => /^https?:\/\//.test(c.url))
-        .map((c) => ({ url: c.url, domain: c.domain, title: c.title || c.domain }));
-      return [{ serviceId: model.model_id, service: model.name, names, sources }];
-    });
-
-  const weeks = [...new Set(history.points.map((p) => p.week_start))].sort().slice(-TRAIL_WEEKS);
-  const said = new Map<string, Map<string, Set<string>>>();
-  for (const p of history.points) {
-    if (!p.mentioned || !p.model_id) continue;
-    const byWeek = said.get(p.entity_id) ?? new Map<string, Set<string>>();
-    byWeek.set(p.week_start, (byWeek.get(p.week_start) ?? new Set()).add(p.model_id));
-    said.set(p.entity_id, byWeek);
+/** 끝난 주를 새것부터. 한 시간에 한 번만 묻고, 물을 수 없으면 달력으로 최근 일요일을 짚어 저장해 둔 답을 찾는다. */
+async function recentWeeks(): Promise<string[]> {
+  try {
+    const { runs } = await read<RawRuns>("/runs", { weeks: "3" }, HOUR);
+    const done = [...new Set(runs.filter((r) => r.status === "completed").map((r) => r.week_start))].sort().reverse();
+    if (done.length) return done.slice(0, 2);
+  } catch (error) {
+    console.error("끝난 주를 묻지 못함", (error as Error).message);
   }
-  const trails: Trail[] = [...said].map(([id, byWeek]) => ({ id, services: weeks.map((w) => byWeek.get(w)?.size ?? 0) }));
-
-  return { slug: results.question.slug, question: results.question.text, week: results.week_start, answers, weeks, trails };
+  const now = today();
+  const sunday = addDays(now, -new Date(now).getUTCDay());
+  return [0, 1, 2].map((n) => addDays(sunday, -7 * n));
 }
+
+/** 이 주소는 늘 가장 새 주의 답을 주고 질문 하나가 한도 한 번이다. 앞 주를 찾느라 같은 답을 거듭 받지 않게 1분 동안 돌려쓴다. */
+let latest: { until: number; bulk: Promise<RawBulk> } | null = null;
+function latestBulk(): Promise<RawBulk> {
+  if (latest && Date.now() < latest.until) return latest.bulk;
+  const now = { until: Date.now() + 60_000, bulk: read<RawBulk>("/questions/results", { slugs: GIFT_SLUGS.join(",") }) };
+  now.bulk.catch(() => void (now.until = Date.now() + 5_000));
+  latest = now;
+  return now.bulk;
+}
+
+/** 답이 넷에 하나 넘게 빠졌는지 */
+const thin = (count: number) => count * 4 > GIFT_SLUGS.length;
+
+/** 쓸 수 없는 답도 그 까닭을 저장한다. 던지면 저장되지 않아 화면을 만들 때마다 다시 부르게 된다. */
+type None = { none: "NO_ANSWER" | "INCOMPLETE" };
+
+/** 선물 질문의 그 주 답. turn은 덜 온 답을 다시 받을 때 저장 열쇠를 바꾸려고 둔다. */
+const loadBook = unstable_cache(
+  async (week: string, _turn: number): Promise<Book | None> => {
+    const { results, missing = [] } = await latestBulk();
+    // 물어본 주와 다른 답은 섞지 않고, 세는 칸이 빠진 답은 받지 못한 것으로 친다
+    const mine = results.filter((r) => sound(r) && r.week_start === week);
+    const came = new Set(mine.map((r) => r.question.slug));
+    const gaps = GIFT_SLUGS.filter((s) => !came.has(s));
+    const book = toBook(week, mine.filter((r) => r.question.status !== "retired"), gaps);
+    if (book.questions.length === 0) return { none: "NO_ANSWER" };
+    // 까닭 없이 많이 빠진 답은 쓰지 않는다
+    if (thin(gaps.filter((s) => !missing.includes(s)).length)) return { none: "INCOMPLETE" };
+    if (gaps.length) console.error("빠진 질문", gaps.join(", "));
+    return book;
+  },
+  ["gift-book-7"],
+  { revalidate: KEEP },
+);
+
+/** 몇 개 빠진 답은 한나절에 한 번, 쓸 수 없는 답은 세 시간에 한 번만 다시 받아 보고 나은 쪽을 쓴다. 앞 주의 답은 이제 오지 않으므로 다시 묻지 않는다. */
+async function bookOf(week: string, newest: boolean): Promise<Book> {
+  const missing = (b: Book | None) => ("none" in b ? GIFT_SLUGS.length : (b.gaps?.length ?? 0));
+  let book = await loadBook(week, 0);
+  if (newest && missing(book)) {
+    const again = await loadBook(week, Math.floor(Date.now() / ("none" in book ? THREE_HOURS : HALF_DAY))).catch(() => book);
+    if (missing(again) < missing(book)) book = again;
+  }
+  if ("none" in book) throw new GenRankError(book.none === "NO_ANSWER" ? 404 : 502, book.none);
+  return book;
+}
+
+const loadTrails = unstable_cache(
+  async (slug: string, week: string): Promise<Trails> =>
+    toTrails(await read<RawHistory>(`/questions/${encodeURIComponent(slug)}/history`, { weeks: String(TRAIL_WEEKS) }), week),
+  ["trails-4"],
+  { revalidate: KEEP },
+);
+
+/** 새 주를 읽지 못했거나 많이 빠졌으면 저장해 둔 앞 주의 답으로 보여 준다. 화면에는 늘 그 주가 적힌다. 앞 주도 없으면 빠진 채로라도 쓴다. */
+export const giftBook = cache(async (): Promise<Book> => {
+  let first: unknown;
+  let part: Book | undefined;
+  for (const [i, week] of (await recentWeeks()).entries()) {
+    try {
+      const book = await bookOf(week, i === 0);
+      if (!thin(book.gaps?.length ?? 0)) return book;
+      part ??= book;
+    } catch (error) {
+      first ??= error;
+    }
+  }
+  if (part) return part;
+  throw first;
+});
+
+/** 지난 기록은 곁들이는 자료라, 못 읽어도 나머지 화면은 그대로 보여 준다. */
+export const trailsOf = cache(async (slug: string, week: string): Promise<Trails | null> => {
+  try {
+    return await loadTrails(slug, week);
+  } catch (error) {
+    console.error("지난 기록을 읽지 못함", slug, (error as Error).message);
+    return null;
+  }
+});

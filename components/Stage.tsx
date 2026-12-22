@@ -1,0 +1,52 @@
+import { alone } from "@/lib/odds";
+import type { Gift, Question } from "@/lib/types";
+import { shortLabel, type Mood } from "@/lib/verdict";
+
+export type Box = { key: string; label: string; who?: string; color?: "red" | "teal" | "ochre" | "plum" | "blue" | "moss"; shake?: boolean };
+type Props = { boxes: Box[]; mood: Mood; person?: "mom" | "sis" | "son"; empty?: string; scene?: "cabinet" | "pots"; alt: string; later?: boolean };
+
+const PERSON = { mom: { w: 400, h: 563 }, sis: { w: 400, h: 736 }, son: { w: 400, h: 695 } };
+
+/** 장롱에 들어가는 상자 수 */
+export const ROOM = 6;
+
+/** 그 선물을 말한 AI마다 상자 하나. 맨 먼저 말했으면 빨강, 뒤에 말했으면 노랑, 혼자 말했으면 초록. 자리가 모자라면 마지막 상자에 몇 곳이 더 있는지 적는다 */
+export const boxesOf = (gift: Gift, q: Question): Box[] =>
+  [...gift.said]
+    .sort((a, b) => a.rank - b.rank)
+    .slice(0, ROOM)
+    .map((s, i): Box => ({ key: s.ai, label: shortLabel(q.ais.find((a) => a.id === s.ai)?.label ?? "") + (i === ROOM - 1 && gift.said.length > ROOM ? ` 외 ${gift.said.length - ROOM}곳` : ""), color: alone(q, gift) ? "teal" : s.rank === 1 ? "red" : "ochre" }));
+
+/** 엄마 방(later: 오류 화면처럼 안 보일 수도 있는 그림은 미리 받지 않는다): 권한 AI(또는 찜한 식구) 수만큼 장롱에 상자가 떨어진다 */
+export function Stage({ boxes, mood, person = "mom", empty, scene = "cabinet", alt, later }: Props) {
+  const p = PERSON[person];
+  const style = (i: number) => ({ "--i": i, "--turn": `${[-0.6, 0.7, -0.4, 0.8, -0.7, 0.4][i % 6]}deg` }) as React.CSSProperties;
+  return (
+    <div className={`stage in-${scene}`} role="img" aria-label={alt}>
+      {scene === "cabinet" ? (
+        <div className="cabinet" data-full={boxes.length >= ROOM || undefined}>
+          <img src="/clay/cabinet.webp" width={900} height={1140} alt="" {...(later ? { loading: "lazy" as const } : { fetchPriority: "high" as const })} />
+          <div className="inside">
+            {boxes.slice(0, ROOM).map((b, i) => (
+              <div className="box" key={b.key} data-shake={b.shake || undefined} style={style(i)}>
+                <img src={`/clay/box-${b.color ?? "red"}.webp`} width={480} height={153} alt="" />
+                <span>{b.who && <b>{b.who}</b>}{b.label}</span>
+              </div>
+            ))}
+            {boxes.length === 0 && empty && <p>{empty}</p>}
+          </div>
+        </div>
+      ) : (
+        <div className="shop">
+          {boxes.slice(0, ROOM).map((b, i) => (
+            <div className="pot" key={b.key} style={style(i)}>
+              <img src="/clay/pot.webp" width={420} height={461} alt="" />
+              <span>{b.label}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      <img className="person" src={`/clay/${person}-${mood}.webp`} width={p.w} height={p.h} alt="" loading={later ? "lazy" : undefined} />
+    </div>
+  );
+}

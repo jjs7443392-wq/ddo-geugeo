@@ -1,20 +1,16 @@
-const TEXT: Record<string, string> = {
-  QUOTA_EXCEEDED: "오늘 GenRank.com에서 읽을 수 있는 횟수를 다 썼습니다. 자정이 지나면 다시 열립니다.",
-  RATE_LIMITED: "잠깐 사람이 몰렸습니다. 1분 뒤에 새로 고쳐 주세요.",
-  NO_ANSWER: "이번 주에는 이 질문에 답한 AI가 없습니다. 다른 질문을 고르거나 일요일에 다시 열어 주세요.",
-  NO_QUESTION: "이번 주에는 선물 질문이 없습니다. 일요일에 새 순위가 나오면 다시 열어 주세요.",
-};
+import { Stage } from "./Stage";
+import { Top } from "./Top";
 
-export function noticeText(code: string): string {
-  return TEXT[code] ?? "GenRank.com에서 이번 주 답을 받지 못했습니다. 잠시 뒤에 새로 고쳐 주세요.";
-}
-
-export function Notice({ code }: { code: string }) {
+/** 자료를 못 받았거나 찾는 것이 없을 때. 무엇을 하면 되는지 적는다. */
+export function Notice({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <main className="notice">
-      <h1>또 그거</h1>
-      <p role="alert">{noticeText(code)}</p>
-      <a href="/">새로 고치기</a>
-    </main>
+    <div className="room full">
+      <Top />
+      <div className="hero" role="alert">
+        <h1>{title}</h1>
+        {children}
+      </div>
+      <Stage boxes={[]} mood="wow" later empty="비어 있습니다" alt="빈 장롱 앞에서 놀란 엄마 인형" />
+    </div>
   );
 }
