@@ -6,6 +6,37 @@
 
 **누가, 언제:** 따로 사는 형제가 명절이나 엄마 생신을 두 주쯤 앞두고 선물을 고르다가 엽니다. 저마다 AI에게 물었다면 같은 이름을 들었을 수 있는데, 서로 말하지 않으면 엄마가 똑같은 상자를 세 개 받은 뒤에야 압니다.
 
+## 실행하기
+
+Node.js 22 이상이 필요합니다.
+
+```bash
+npm install
+cp .env.example .env.local   # 키를 넣습니다: https://www.genrank.com/api-key
+npm run dev                  # http://localhost:3000
+```
+
+키가 없어도 화면을 볼 수 있습니다. `npm run mock`을 켜 두고 `.env.local`에 아래 두 줄을 넣으세요. 나오는 이름은 모두 지어낸 것입니다.
+
+```bash
+GENRANK_API_KEY=mock
+GENRANK_BASE_URL=http://localhost:4010
+```
+
+시험은 `npm test`(293개), 타입 확인은 `npm run typecheck`입니다.
+
+## GenRank.com API를 쓴 곳
+
+| 경로 | 화면에 보이는 것 |
+|---|---|
+| `GET /runs` | 측정이 끝난 가장 최근 주. 한 시간마다 새 주가 있는지 봅니다 |
+| `GET /questions/results` | AI마다 맨 먼저 권한 이름과 순서, 답 원문에서 읽은 상자 크기, 한 문장 이유, 인용 주소. 360일이라는 결과가 여기서 나옵니다 |
+| `GET /questions/{slug}/history` | 8주 동안 같은 이름이었는지, 작년 선물이 요즘도 내내 나오는지 |
+
+키는 서버에서만 읽고 헤더로만 보냅니다. 답은 주마다 한 번 받아 저장해 두고, 새 주가 나오면 다시 읽습니다.
+
+## 화면
+
 ![휴대폰 화면 여덟 장: 남매 수 고르기, 셋이 들고 온 세 상자가 90포라는 말, 1년에 360일이 빨갛게 찬 홍삼 달력, 한 사람만 사서 초록 120일로 줄어든 달력, 정관장이 적힌 찜 화면, 찜하고 단톡방에 보낼 글, 겹친 찜 목록, 지금 남은 포](docs/screens.png)
 
 ## 항목마다 볼 화면과 코드
@@ -66,7 +97,7 @@ GenRank.com의 2026년 12월 20일 주 답입니다.
 
 ![찾는 이름이 없을 때, 목록이 늦을 때, 목록을 못 받았을 때, 화면이 늦을 때, 새 주의 답이 아직일 때, 답을 못 받았을 때](docs/states.png)
 
-답을 늦추거나 끊어서 찍은 실제 화면입니다.
+답을 늦추거나 끊어서 찍은 실제 화면입니다. 같은 화면을 다시 보려면 받아 둔 답을 넣고 `node scripts/mock-saved.mjs <폴더>`로 그 답을 돌려주는 서버를 켤 수 있습니다. 앞에 `SLOW=5000`을 붙이면 늦게, `FAIL=1`을 붙이면 실패로 답합니다.
 
 | 때 | 화면에 나오는 것 | 코드 |
 |---|---|---|
@@ -79,37 +110,6 @@ GenRank.com의 2026년 12월 20일 주 답입니다.
 | 없는 주소 | 왜 없는지와 갈 곳을 알립니다 | [not-found.tsx](app/not-found.tsx) |
 | 단톡방에 못 보냄 | 찜은 해 두었다고 알리고, 다시 보내거나 글을 복사하는 길을 둡니다 | [Story.tsx](components/Story.tsx) |
 | 한도를 넘거나 서버가 멈춤 | 정해진 시간만큼 다시 부르지 않고 저장해 둔 답을 씁니다 | [genrank.ts](lib/genrank.ts) |
-
-## GenRank.com API를 쓴 곳
-
-| 경로 | 화면에 보이는 것 |
-|---|---|
-| `GET /runs` | 측정이 끝난 가장 최근 주. 한 시간마다 새 주가 있는지 봅니다 |
-| `GET /questions/results` | AI마다 맨 먼저 권한 이름과 순서, 답 원문에서 읽은 상자 크기, 한 문장 이유, 인용 주소. 360일이라는 결과가 여기서 나옵니다 |
-| `GET /questions/{slug}/history` | 8주 동안 같은 이름이었는지, 작년 선물이 요즘도 내내 나오는지 |
-
-키는 서버에서만 읽고 헤더로만 보냅니다. 답은 주마다 한 번 받아 저장해 두고, 새 주가 나오면 다시 읽습니다.
-
-## 실행하기
-
-Node.js 22 이상이 필요합니다.
-
-```bash
-npm install
-cp .env.example .env.local   # 키를 넣습니다: https://www.genrank.com/api-key
-npm run dev                  # http://localhost:3000
-```
-
-키가 없어도 화면을 볼 수 있습니다. `npm run mock`을 켜 두고 `.env.local`에 아래 두 줄을 넣으세요. 나오는 이름은 모두 지어낸 것입니다.
-
-```bash
-GENRANK_API_KEY=mock
-GENRANK_BASE_URL=http://localhost:4010
-```
-
-받아 둔 진짜 답이 있으면 `node scripts/mock-saved.mjs <폴더>`로 그 답을 돌려주는 서버를 켤 수 있습니다. 앞에 `SLOW=5000`을 붙이면 늦게, `FAIL=1`을 붙이면 실패로 답합니다.
-
-시험은 `npm test`(293개), 타입 확인은 `npm run typecheck`입니다.
 
 ## 알아 둘 점
 
