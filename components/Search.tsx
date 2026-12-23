@@ -52,7 +52,6 @@ export function Search({ label = "지금 사려는 선물", examples = [] }: { l
   const { week, names, topics, late, state, retry } = useNames();
   const found = useMemo(() => search(names, topics, text), [names, topics, text]);
   const typed = text.trim();
-  const none = state === "ready" && asked === typed && typed.length > 0 && found.length === 0;
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -67,7 +66,7 @@ export function Search({ label = "지금 사려는 선물", examples = [] }: { l
       <label htmlFor={id}>{label}</label>
       <div className="field">
         <input ref={input} id={id} value={text} onChange={(e) => setText(e.target.value)} placeholder="설화수, 와인, 안마기" autoComplete="off" enterKeyHint="search" maxLength={40} />
-        <button type="submit" disabled={going}>{going ? "여는 중" : "장롱 열기"}</button>
+        <button type="submit" disabled={going}>{going ? "여는 중" : "겹치는지 보기"}</button>
       </div>
       {typed && found.length > 0 && (
         <ul className="found">
@@ -86,26 +85,39 @@ export function Search({ label = "지금 사려는 선물", examples = [] }: { l
           <li className="fine">GenRank.com {koreanDate(week)} 주의 답입니다.</li>
         </ul>
       )}
-      {typed && state === "loading" && <p className="say" role="status">AI 답을 펼치는 중입니다.</p>}
-      {typed && state === "failed" && (
-        <p className="say" role="alert">이름 목록을 받지 못했습니다. <button type="button" className="link" onClick={retry}>다시 받기</button></p>
-      )}
-      {none && (
-        <div className="say" role="status">
-          <p>
-            {isLate(late, typed)
-              ? `${koreanDate(week)} 주에는 ${josa(typed, "을", "를")} 물은 답을 받지 못해 겹치는지 셀 수 없습니다.`
-              : `${koreanDate(week)} 주에 모은 선물 이름에서 ${josa(typed, "은", "는")} 찾지 못했습니다.${late.length ? ` 선물 질문 ${late.length}개는 이 주의 답을 받지 못해 빠져 있습니다.` : ""}`}{" "}
-            그래도 식구끼리는 겹칠 수 있으니 찜해서 알려 두세요.
-          </p>
-          <ClaimButton gift={typed} occasion="누구에게나" />
-        </div>
-      )}
+      <Say state={state} typed={typed} found={found.length} asked={asked === typed} week={week} late={late} retry={retry} />
       {!typed && examples.length > 0 && (
         <p className="examples">
-          {examples.map((e) => <Link key={e.slug} href={giftPath(e.slug, e.q)}>{plain(e.name)}</Link>)}
+          {examples.map((e) => <Link key={e.slug} href={giftPath(e.slug, e.q)}>{e.name}</Link>)}
         </p>
       )}
     </form>
+  );
+}
+
+type SayProps = { state: State; typed: string; found: number; /** 적은 그대로 '겹치는지 보기'까지 눌렀는지 */ asked: boolean; week: string; late: string[]; retry?: () => void };
+/** 찾는 중, 받지 못함, 찾아도 없음을 그 자리에서 알린다. 없다는 말에는 늘 다음에 할 일을 붙인다. */
+export function Say({ state, typed, found, asked, week, late, retry }: SayProps) {
+  if (!typed) return null;
+  if (state === "loading") return <p className="say" role="status">AI 답을 펼치는 중입니다.</p>;
+  if (state === "failed")
+    return (
+      <div className="say" role="alert">
+        <p>이름 목록을 받지 못해 겹치는지 아직 모릅니다. <button type="button" className="link" onClick={retry}>다시 받기</button></p>
+        <ClaimButton gift={typed} occasion="누구에게나" />
+      </div>
+    );
+  if (found > 0) return null;
+  if (!asked) return <p className="say">아직 맞는 이름이 없습니다. 다 적고 ‘겹치는지 보기’를 누르세요.</p>;
+  return (
+    <div className="say" role="status">
+      <p>
+        {isLate(late, typed)
+          ? `${koreanDate(week)} 주에는 ${josa(typed, "을", "를")} 물은 답을 받지 못해 겹치는지 셀 수 없습니다.`
+          : `${koreanDate(week)} 주에 모은 선물 이름에서 ${josa(typed, "은", "는")} 찾지 못했습니다.${late.length ? ` 선물 질문 ${late.length}개는 이 주의 답을 받지 못해 빠져 있습니다.` : ""}`}{" "}
+        그래도 식구끼리는 겹칠 수 있으니 찜해서 알려 두세요.
+      </p>
+      <ClaimButton gift={typed} occasion="누구에게나" />
+    </div>
   );
 }

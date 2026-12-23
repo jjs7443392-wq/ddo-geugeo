@@ -76,7 +76,7 @@ describe("한 사람이 맡고 난 다음", () => {
   });
   test("비기면 둘 다 알린다", () => {
     const tie = ask("가나", "가나", "가다", "가다", "가라");
-    expect(afterVerdict(head(tie), tie).title).toContain("나, 다입니다");
+    expect(afterVerdict(head(tie), tie).title).toBe("가를 빼면 AI 두 곳씩 나, 다를 맨 앞에 둡니다");
   });
   test("맨 먼저 말한 AI가 둘 이상인 이름을 앞에 세운다", () => {
     const mixed = ask("가하", "가", "나하", "다하", "라하");

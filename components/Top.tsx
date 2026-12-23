@@ -1,11 +1,12 @@
 import Link from "next/link";
+import { MyList } from "./MyList";
 
 /** here: 찜 목록 화면. 자기 자신으로 가는 길을 두면 누를 때 주소에서 목록이 빠진다 */
 export function Top({ here = false }: { here?: boolean }) {
   return (
     <header className="top">
       <Link href="/" className="logo">또 그거</Link>
-      {here ? <b aria-current="page">찜 목록</b> : <Link href="/family">찜 목록</Link>}
+      {here ? <b aria-current="page">찜 목록</b> : <MyList />}
     </header>
   );
 }

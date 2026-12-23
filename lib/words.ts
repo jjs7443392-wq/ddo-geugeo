@@ -19,6 +19,17 @@ export function josa(word: string, withFinal: string, without: string): string {
 /** 여러 이름을 이어 적는다. 넷이 넘으면 앞의 넷만 적고 나머지는 수로 */
 export const names = (list: string[]) => list.slice(0, 4).join(", ") + (list.length > 4 ? ` 외 ${list.length - 4}가지` : "");
 
+const KO = ["", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉", "열"];
+/** 여섯 곳, 다섯 편처럼 세는 말 앞의 수 */
+export const ko = (n: number) => KO[n] ?? String(n);
+/** 안마기는 이름만 보고 무엇인지 모르는 사람이 많아 함께 적는다. 홍삼과 영양제는 이름으로 안다. */
+export const withKind = (name: string, kinds?: string[]) => (kinds?.[0] === "안마기" && !name.includes("안마") ? `${name}(안마기)` : name);
+
+/** 찜한 것을 빼면 AI가 맨 앞에 둔 이름. 비기면 모두 */
+export type Next = { names: string[]; count: number };
+/** "AI 두 곳이 풀리오(안마기)를" */
+export const aheadOf = ({ names: list, count }: Next) => `AI ${ko(count)} 곳${list.length > 1 ? "씩" : "이"} ${josa(names(list), "을", "를")}`;
+
 export function koreanDate(date: string): string {
   const [, month, day] = date.split("-").map(Number);
   return `${month}월 ${day}일`;

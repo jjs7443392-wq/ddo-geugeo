@@ -149,7 +149,8 @@ describe("주소", () => {
 });
 
 describe("달력", () => {
-  const input = { id: "abc123", to: "엄마", when: { kind: "lunar", month: 3, day: 15 } as const, link: planLink("https://ddo-geugeo.vercel.app", "abc123"), from: "2026-12-22" };
+  const plan: Plan = { ...newPlan("엄마"), id: "abc123", when: { kind: "lunar", month: 3, day: 15 }, whenAt: 5, claims: [{ id: "c", who: "둘째", gift: "정관장", at: 9 }], past: [{ id: "p", year: 2025, who: "", gift: "설화수", at: 9 }] };
+  const input = { id: "abc123", to: "엄마", when: { kind: "lunar", month: 3, day: 15 } as const, link: planLink("https://ddo-geugeo.vercel.app", plan), from: "2026-12-22" };
   test("5년치 생신과 2주 전 알림을 넣는다", () => {
     const ics = toIcs(input);
     expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(10);
@@ -165,8 +166,13 @@ describe("달력", () => {
     const got = googleEvent(input)!;
     expect(got).toMatchObject({ day: "2027-04-07", ahead: true });
     expect(got.url).toContain("20270407%2F20270408");
-    expect(got.url).not.toContain("p%3D");
-    expect(toIcs(input)).not.toContain("#p=");
+    // 주소에 담긴 것은 받는 분과 날짜뿐이다
+    const link = new URL(got.url).searchParams.get("details")!.split(" ").at(-1)!;
+    const inside = unpack(new URLSearchParams(link.split("#")[1]).get("p")!)!;
+    expect(inside).toMatchObject({ id: "abc123", to: "엄마", when: plan.when, claims: [], past: [] });
+    // 휴대폰에 남은 목록과 합치면 찜한 것도 드린 것도 그대로다
+    expect(merge(plan, inside)).toEqual(plan);
+    expect(merge(inside, plan)).toEqual(plan);
   });
   test("그 달에 없는 날은 고를 수 없다", () => {
     expect([lastDay("solar", 2), lastDay("solar", 4), lastDay("solar", 1), lastDay("lunar", 2)]).toEqual([29, 30, 31, 30]);

@@ -1,5 +1,6 @@
 import { canon, loose } from "./same";
-import type { Ai, Book, Gift, Occasion, Question, Trails } from "./types";
+import { readAll } from "./silence";
+import type { Ai, Book, Gift, Occasion, Question, Trails, WeekCount } from "./types";
 
 export type RawResults = {
   question: { slug: string; text: string; status?: string };
@@ -159,11 +160,17 @@ export function toTrails(raw: RawHistory, until = "9999"): Trails {
   );
 }
 
+/** 지난 몇 주 가운데 몇 주에 나왔는지. 중간에 기록이 빠진 주가 있으면 "내내"라고 할 수 없어 없음으로 둔다 */
+export function spanOf(counts: WeekCount[] | undefined): [seen: number, all: number] | null {
+  if (!counts || counts.length < 2 || counts.some((c, i) => i > 0 && Date.parse(c.week) - Date.parse(counts[i - 1]!.week) !== 7 * 86_400_000)) return null;
+  return [counts.filter((c) => c.said > 0).length, counts.length];
+}
+
 export function toBook(week: string, raws: RawResults[], gaps: string[] = []): Book {
   const questions = raws.map(toQuestion).filter((q) => q.gifts.length > 0);
   // 모두가 같은 이름부터 말하는 질문을 앞에 둔다
   const [early, share] = [(q: Question) => firstBy(head(q)) / q.ais.length, (q: Question) => head(q).said.length / q.ais.length];
-  return { week, gaps, questions: questions.sort((a, b) => early(b) - early(a) || share(b) - share(a)) };
+  return { week, gaps, talk: readAll(raws, aiLabel), questions: questions.sort((a, b) => early(b) - early(a) || share(b) - share(a)) };
 }
 
 /** 맨 먼저 그 이름을 말한 AI 수 */

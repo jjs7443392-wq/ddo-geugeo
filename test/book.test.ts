@@ -154,7 +154,11 @@ describe("GenRank.com 읽기", () => {
     expect(res.status).toBe(200);
     expect(text).toContain("홍삼나라");
     expect(text).not.toContain("grk_test");
-    expect(fetched).toHaveBeenCalledTimes(2);
+    // 끝난 주 한 번, 답 한 번, 드린 선물이 몇 주나 나왔는지 볼 두 질문의 기록
+    const asked = fetched.mock.calls.map(([url]) => url.pathname);
+    expect(asked).toHaveLength(4);
+    expect(asked.filter((p) => p.endsWith("/results"))).toHaveLength(1);
+    expect(asked.filter((p) => p.endsWith("/history"))).toHaveLength(2);
     for (const [url] of fetched.mock.calls) {
       expect(url.searchParams.get("language")).toBe("ko");
       expect(url.href).not.toContain("grk_test");

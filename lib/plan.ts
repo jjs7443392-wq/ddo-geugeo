@@ -9,8 +9,11 @@ type Mark = { id: string; at: number; off?: boolean };
 export type Claim = Mark & { who: string; gift: string; since?: number };
 /** 지난번에 드린 선물 */
 export type Past = Mark & { year: number; who: string; gift: string };
-/** at은 받는 분을, whenAt은 날짜를 고친 때. 찜과 따로 적어야 남의 찜과 합칠 때 날짜가 사라지지 않는다. */
-export type Plan = { id: string; to: string; at: number; when: When | null; whenAt: number; claims: Claim[]; past: Past[] };
+/**
+ * at은 받는 분을, whenAt은 날짜를 고친 때. 찜과 따로 적어야 남의 찜과 합칠 때 날짜가 사라지지 않는다.
+ * was: 저마다 따로 만들었다가 이 목록에 합친 목록의 번호. 단톡방에 남은 옛 주소도 이 목록으로 알아본다.
+ */
+export type Plan = { id: string; to: string; at: number; when: When | null; whenAt: number; claims: Claim[]; past: Past[]; was?: string[] };
 
 export const MAX_CLAIMS = 12;
 /** 주소가 너무 길어지지 않게 담는 줄 수 */
@@ -93,12 +96,23 @@ function later<T extends Mark>(...lists: T[][]): T[] {
   return [...kept.values()].sort(early);
 }
 
-/** 서버가 없어 저마다 다른 주소를 들고 있을 수 있으므로, 같은 모임의 두 판은 고친 때를 견줘 합친다. */
+export const idsOf = (p: Plan) => [p.id, ...(p.was ?? [])];
+/** 번호가 같거나, 전에 하나로 합친 목록 */
+export const sameList = (a: Plan, b: Plan) => idsOf(a).some((id) => idsOf(b).includes(id));
+
+/**
+ * 서버가 없어 저마다 다른 주소를 들고 있을 수 있으므로, 두 판은 고친 때를 견줘 합친다.
+ * 따로 만든 두 목록을 합칠 때는 글자 순서가 앞선 번호를 쓴다. 어느 휴대폰에서 어느 순서로 합쳐도 같은 목록이 된다.
+ */
 export function merge(a: Plan, b: Plan): Plan {
+  const [id, ...was] = [...new Set([...idsOf(a), ...idsOf(b)])].sort();
   const to = a.at > b.at || (a.at === b.at && a.to >= b.to) ? a : b;
   const when = a.whenAt > b.whenAt || (a.whenAt === b.whenAt && JSON.stringify(a.when) >= JSON.stringify(b.when)) ? a : b;
-  return { id: a.id, to: to.to, at: to.at, when: when.when, whenAt: when.whenAt, claims: later(a.claims, b.claims), past: later(a.past, b.past) };
+  return { id: id!, to: to.to, at: to.at, when: when.when, whenAt: when.whenAt, claims: later(a.claims, b.claims), past: later(a.past, b.past), ...(was.length && { was }) };
 }
+
+/** 받는 분과 날짜만 남긴 목록. 달력처럼 식구가 아닌 곳에 적을 주소에 쓴다. */
+export const bareOf = (plan: Plan): Plan => ({ ...plan, claims: [], past: [] });
 
 /** 그날까지 찜했던 것을 '드린 선물'로 옮긴다. 그날이 지난 뒤에 새로 찜한 것은 그대로 둔다. */
 export function close(plan: Plan, until: string, at = Date.now()): Plan {
@@ -120,7 +134,7 @@ function trim<T extends Mark>(list: T[]): T[] {
 
 // 주소에 담기: 사람 이름과 선물이 들어 있어 서버로 가지 않는 # 뒤에만 둔다.
 type PackedPast = [number, string, string, string?, number?, (0 | 1)?];
-type Packed = [string, string, When | null, number, [string, string, string, number, 0 | 1, number?][], PackedPast[], number?];
+type Packed = [string, string, When | null, number, [string, string, string, number, 0 | 1, number?][], PackedPast[], number?, string[]?];
 
 export function pack(plan: Plan): string {
   const row = (c: Claim): Packed[4][number] => (c.off ? [c.id, "", "", c.at, 1] : began(c) < c.at ? [c.id, c.who, c.gift, c.at, 0, began(c)] : [c.id, c.who, c.gift, c.at, 0]);
@@ -133,10 +147,14 @@ export function pack(plan: Plan): string {
     trim(plan.past).map((p) => (p.off ? [0, "", "", p.id, p.at, 1] : [p.year, p.who, p.gift, p.id, p.at, 0])),
     plan.whenAt,
   ];
+  if (plan.was?.length) data.push(plan.was);
   const bytes = new TextEncoder().encode(JSON.stringify(data));
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
+const isId = (v: unknown) => typeof v === "string" && /^[a-z0-9]{1,10}$/.test(v);
+/** 합친 목록의 번호를 담는 수. 열두 명이 저마다 만들었어도 들어간다 */
+const MAX_WAS = 12;
 const text = (v: unknown) => (typeof v === "string" ? v.trim().slice(0, TEXT) : "");
 /** 2100년이 넘는 때는 꾸며 낸 것이라 버린다. 날짜로 바꾸지 못하는 때를 담으면 그 휴대폰에서 화면이 다시 열리지 않는다. */
 const time = (v: unknown) => (typeof v === "number" && v > 0 && v < Date.UTC(2100, 0) ? Math.floor(v) : 0);
@@ -156,9 +174,10 @@ function toWhen(v: unknown): When | null {
 export function unpack(code: string): Plan | null {
   try {
     const bytes = Uint8Array.from(atob(code.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
-    const [id, to, when, at, claims, past, whenAt] = JSON.parse(new TextDecoder().decode(bytes)) as Packed;
-    if (!/^[a-z0-9]{1,10}$/.test(id) || !Array.isArray(claims) || !Array.isArray(past)) return null;
+    const [id, to, when, at, claims, past, whenAt, was] = JSON.parse(new TextDecoder().decode(bytes)) as Packed;
+    if (!isId(id) || !Array.isArray(claims) || !Array.isArray(past)) return null;
     const date = toWhen(when);
+    const others = Array.isArray(was) ? was.filter((x) => isId(x) && x !== id).slice(0, MAX_WAS) : [];
     return {
       id,
       to: text(to).slice(0, 20) || "엄마",
@@ -175,6 +194,7 @@ export function unpack(code: string): Plan | null {
           .map(([y, who, gift, pid, pat, off]) => ({ id: text(pid) || text(`${year(y)} ${text(who)} ${text(gift)}`), year: year(y), who: text(who), gift: text(gift), at: time(pat), ...(off ? { off: true } : {}) }))
           .filter((p) => p.off || (p.year && p.gift)),
       ),
+      ...(others.length && { was: others }),
     };
   } catch {
     return null;

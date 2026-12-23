@@ -16,7 +16,7 @@ export function Odds({ list, brands, among, children }: { list: Case[]; brands: 
   const where = among ? `첫 추천을 아는 AI ${among}곳에 ` : "";
   return (
     <section className="odds">
-      <h2 aria-live="polite">{hit === all ? `${where}${who}이 저마다 ${where ? "" : "다른 AI에게 "}물어도 첫 추천은 꼭 겹칩니다` : hit === 0 ? `${where}${who}이 저마다 물으면 첫 추천은 다 다릅니다` : `${who}이 저마다 물으면 ${all}가지 가운데 ${hit}가지에서 첫 추천이 겹칩니다`}</h2>
+      <h2 aria-live="polite">{hit === all ? `${where}${who}이 물으면, 어느 AI에게 묻든 첫 추천이 겹칩니다` : hit === 0 ? `${where}${who}이 저마다 물으면 첫 추천은 다 다릅니다` : `${who}이 저마다 물으면 ${all}가지 가운데 ${hit}가지에서 첫 추천이 겹칩니다`}</h2>
       <div className="row" role="group" aria-label="몇이서 묻는지">
         {list.map((c) => <button type="button" className="pick" key={c.n} aria-pressed={c.n === n} onClick={() => setN(c.n)}>{COUNT[c.n]}이서</button>)}
       </div>

@@ -1,8 +1,11 @@
 import { toIndex } from "@/lib/find";
-import { giftBook } from "@/lib/genrank";
+import { giftBook, trailsOf } from "@/lib/genrank";
 import { toTopics, wordsOfTopic } from "@/lib/odds";
+import { PARENTS } from "@/lib/questions";
 
 export const revalidate = 3600;
+/** 지난 기록까지 붙일 질문. 작년에 드린 선물로 많이 고를 만한 둘만 받아 한도를 아낀다 */
+const LONG = [PARENTS, "beauty-best-general-4"];
 
 /**
  * 이름 찾기 목록. GenRank.com 키는 서버에만 있고 여기에는 이름과 개수만 나간다.
@@ -10,6 +13,7 @@ export const revalidate = 3600;
  */
 export async function GET() {
   const book = await giftBook();
-  const names = toIndex(book);
+  const trails = Object.fromEntries(await Promise.all(LONG.map(async (slug) => [slug, await trailsOf(slug, book.week)] as const)));
+  const names = toIndex(book, trails);
   return Response.json({ week: book.week, names, topics: toTopics(book, names), late: (book.gaps ?? []).map(wordsOfTopic) });
 }

@@ -1,9 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { blockOf, live, newId, pack, placeFor, sameGift } from "@/lib/plan";
+import { place, put } from "@/lib/claim";
+import { pack } from "@/lib/plan";
 import { plain } from "@/lib/shape";
-import { currentPlan, isMine, markMine, myName, savedPlans } from "@/lib/store";
+import { myName } from "@/lib/store";
 import type { Occasion } from "@/lib/types";
 
 /**
@@ -13,17 +14,11 @@ import type { Occasion } from "@/lib/types";
 export function ClaimButton({ gift, occasion, quiet, label = quiet ? "찜" : "내가 이걸로 찜하기" }: { gift: string; occasion: Occasion; quiet?: boolean; label?: string }) {
   const router = useRouter();
   function claim() {
-    const { plan, sure } = placeFor(occasion, currentPlan(), savedPlans());
     const [who, name] = [myName(), plain(gift)];
-    const mine = live(plan).some((c) => isMine(c.id) && sameGift(c.gift, name));
-    const ask = !who || !sure || (!mine && blockOf(plan, name) !== null);
-    if (ask) router.push(`/family#p=${pack(plan)}&want=${encodeURIComponent(name)}`);
+    const { plan, ask, mine } = place(name, occasion);
+    if (ask || !who) router.push(`/family#p=${pack(plan)}&want=${encodeURIComponent(name)}`);
     else if (mine) router.push(`/family#p=${pack(plan)}`);
-    else {
-      const id = newId();
-      markMine(id);
-      router.push(`/family#p=${pack({ ...plan, claims: [...plan.claims, { id, who, gift: name, at: Date.now() }] })}&put=1`);
-    }
+    else router.push(`/family#p=${pack(put(plan, who, name))}&put=1`);
   }
   return (
     <button type="button" className={quiet ? "pick" : "main"} onClick={claim} aria-label={`${plain(gift)} 찜하기`}>

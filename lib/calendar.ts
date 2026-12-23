@@ -1,4 +1,5 @@
 import { addDays, nextDates, nextYears, type When } from "./dates";
+import { bareOf, pack, type Plan } from "./plan";
 import { eventName } from "./words";
 
 const compact = (date: string) => date.replaceAll("-", "");
@@ -30,8 +31,11 @@ type Input = { id: string; to: string; when: When; link: string; from: string; a
 /** 2주 전 아침 알림을 넣을 수 있는지. 바로 오늘이면 아침이 이미 지났을 수 있어 넣지 않는다. */
 export const canAhead = (date: string, from: string) => addDays(date, -AHEAD_DAYS) > from;
 
-/** 달력에 적는 주소. 달력은 다른 회사 서버에 저장될 수 있어 찜 내용은 빼고 목록 번호만 담는다. 찜 목록은 그 휴대폰에 저장된 것이 열린다. */
-export const planLink = (origin: string, id: string) => `${origin}/family#id=${id}`;
+/**
+ * 달력에 적는 주소. 달력은 다른 회사 서버에 저장될 수 있어 찜한 것과 드린 것은 빼고, 일정에 이미 적힌 받는 분과 날짜만 담는다.
+ * 휴대폰에 저장된 목록이 있으면 그것과 합쳐 열리고, 지워졌어도 그분 목록과 새로 잰 답은 나온다.
+ */
+export const planLink = (origin: string, plan: Plan) => `${origin}/family#p=${pack(bareOf(plan))}&cal=1`;
 
 /** 그날과 2주 전 알림을 앞으로 5년치 넣는다. 음력 생신은 해마다 양력 날짜가 달라 한 번에 바꿔 둔다. 일정 번호에는 날짜 대신 해를 넣어, 고쳐서 다시 넣으면 같은 일정으로 알아보게 한다. */
 export function toIcs({ id, to, when, link, from, at = 0 }: Input): string {
@@ -58,7 +62,7 @@ export function toIcs({ id, to, when, link, from, at = 0 }: Input): string {
       "END:VEVENT",
     ];
     return [
-      ...(canAhead(date, from) ? event(`a${year}`, ahead, `${name} 2주 전, 선물 맞추기`, `식구들이 찜한 선물 보기: ${link}`) : []),
+      ...(canAhead(date, from) ? event(`a${year}`, ahead, `${name} 2주 전, 선물 맞추기`, `새로 잰 AI 답과 찜한 선물 보기: ${link}`) : []),
       ...event(`d${year}`, date, name, `드린 선물 적어 두기: ${link}`),
     ];
   });
@@ -75,7 +79,7 @@ export function googleEvent({ to, when, link, from }: Omit<Input, "id">): { url:
     action: "TEMPLATE",
     text: day === date ? eventName(to, when) : `${eventName(to, when)} 2주 전, 선물 맞추기`,
     dates: `${compact(day)}/${compact(addDays(day, 1))}`,
-    details: `식구들이 찜한 선물 보기: ${link}`,
+    details: `새로 잰 AI 답과 찜한 선물 보기: ${link}`,
   }).toString();
   return { url: url.toString(), day, ahead: day !== date };
 }

@@ -5,6 +5,7 @@ import { After } from "@/components/After";
 import { Alone, aloneIn } from "@/components/Alone";
 import { Bricks, Weeks } from "@/components/Bricks";
 import { From } from "@/components/From";
+import { Going } from "@/components/Going";
 import { Overlap } from "@/components/Overlap";
 import { Search } from "@/components/Search";
 import { boxesOf, Stage } from "@/components/Stage";
@@ -12,6 +13,7 @@ import { Foot, Top } from "@/components/Top";
 import { giftBook, trailsOf } from "@/lib/genrank";
 import { shared } from "@/lib/odds";
 import { firstBy, head, plain } from "@/lib/shape";
+import { readingOf } from "@/lib/silence";
 import { questionVerdict, topic } from "@/lib/verdict";
 import { genrankQuestion, giftPath, koreanDate } from "@/lib/words";
 
@@ -65,7 +67,7 @@ export default async function QuestionPage(props: Props) {
         />
       </div>
       <main className="page">
-        <Overlap q={q} week={book.week} />
+        <Overlap q={q} week={book.week} lines={book.talk && readingOf(book.talk, q.slug)} />
         {firstBy(top) > 1 && <After gift={top} q={q} week={book.week} claim />}
         {ranked.length > 0 && (
           <section className="ranking">
@@ -75,7 +77,7 @@ export default async function QuestionPage(props: Props) {
               {ranked.map((g) => (
                 <li key={g.id}>
                   <Link href={giftPath(g.slug, q.slug)}>
-                    <span>{plain(g.name)}</span>
+                    <span>{plain(g.name)} <Going /></span>
                     <Bricks said={g.said.length} asked={q.ais.length} first={firstBy(g)} />
                   </Link>
                 </li>
@@ -88,7 +90,7 @@ export default async function QuestionPage(props: Props) {
         <section className="again">
           <h2>다른 걸 생각하고 계신가요?</h2>
           <Search />
-          {next.length > 0 && <ul className="plain">{next.map((o) => <li key={o.slug}><Link href={`/q/${encodeURIComponent(o.slug)}`}>{topic(o.text)}</Link></li>)}</ul>}
+          {next.length > 0 && <ul className="plain">{next.map((o) => <li key={o.slug}><Link href={`/q/${encodeURIComponent(o.slug)}`}>{topic(o.text)} <Going /></Link></li>)}</ul>}
         </section>
       </main>
       <Foot week={book.week} />

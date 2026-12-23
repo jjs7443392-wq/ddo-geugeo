@@ -1,13 +1,14 @@
 import { canon, KIND_OF, sameLetters, wordsOf } from "./same";
-import { firstBy, plain, riskier, squash, type Hit as Found } from "./shape";
-import type { Book } from "./types";
+import { firstBy, plain, riskier, spanOf, squash, type Hit as Found } from "./shape";
+import type { Book, Trails } from "./types";
 
-/** 이름 찾기에 쓰는 가벼운 목록: 이름, 주소, 수를 센 질문(q), 말한 AI 수, 답한 AI 수, 맨 먼저 말한 AI 수, AI가 함께 말한 갈래 */
-export type Entry = { name: string; slug: string; q: string; said: number; asked: number; first: number; kinds?: string[] };
+/** 이름 찾기에 쓰는 가벼운 목록: 이름, 주소, 수를 센 질문(q), 말한 AI 수, 답한 AI 수, 맨 먼저 말한 AI 수, AI가 함께 말한 갈래, 지난 몇 주 가운데 몇 주에 나왔는지(weeks) */
+export type Entry = { name: string; slug: string; q: string; said: number; asked: number; first: number; kinds?: string[]; weeks?: [seen: number, all: number] };
 /** 질문 하나. order는 AI마다 말한 순서(이름 목록의 자리 번호)로, 찜 목록 화면이 브라우저에서 같은 셈을 할 때 쓴다. */
 export type Topic = { slug: string; text: string; words: string; said: number; asked: number; first: number; order: number[][] };
 
-export function toIndex(book: Book): Entry[] {
+/** trails: 질문마다 지난 기록. 받아 둔 질문의 이름에만 몇 주 나왔는지 적는다 */
+export function toIndex(book: Book, trails: Record<string, Trails | null> = {}): Entry[] {
   const best = new Map<string, Found>();
   const kinds = new Map<string, Set<string>>();
   for (const q of book.questions)
@@ -16,8 +17,9 @@ export function toIndex(book: Book): Entry[] {
       if (!have || riskier(have, hit) > 0) best.set(g.slug, hit);
       if (g.kinds) kinds.set(g.slug, new Set([...(kinds.get(g.slug) ?? []), ...g.kinds]));
     }
+  const weeks = (q: string, id: string) => spanOf(trails[q]?.[id]);
   return [...best.values()]
-    .map(({ q, gift: g }): Entry => ({ name: g.name, slug: g.slug, q: q.slug, said: g.said.length, asked: q.ais.length, first: firstBy(g), ...(kinds.has(g.slug) && { kinds: [...kinds.get(g.slug)!] }) }))
+    .map(({ q, gift: g }): Entry => ({ ...(weeks(q.slug, g.id) && { weeks: weeks(q.slug, g.id)! }), name: g.name, slug: g.slug, q: q.slug, said: g.said.length, asked: q.ais.length, first: firstBy(g), ...(kinds.has(g.slug) && { kinds: [...kinds.get(g.slug)!] }) }))
     .sort((a, b) => b.said - a.said);
 }
 
@@ -64,6 +66,12 @@ function either<T>(typed: string, look: (t: string) => T[], named: (x: T) => boo
 
 export const find = (index: Entry[], typed: string, limit = 6): Entry[] =>
   either(typed, (t) => ranked(index, t, canon(t)).slice(0, limit).map((x) => x.e));
+
+/** 적은 것과 같은 선물로 볼 이름 모두의 자리: 갤럭시는 "삼성 갤럭시 A37"까지, 안마기는 풀리오까지 */
+export function alike(index: Entry[], typed: string): Set<number> {
+  const at = new Map(index.map((e, i) => [e, i]));
+  return new Set(either(typed, (t) => ranked(index, t, canon(t)).filter((x) => x.r < 5)).map((x) => at.get(x.e)!));
+}
 
 /** 질문의 갈래 말과 얼마나 맞는지: 똑같으면 0, 그 말로 시작하면 1, 그 갈래로 끝나면 2, 아니면 9 */
 const fit = (words: string, key: string) =>

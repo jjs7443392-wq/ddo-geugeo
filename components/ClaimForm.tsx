@@ -16,7 +16,7 @@ import { useNames } from "./Search";
 const WHO = ["첫째", "둘째", "셋째", "막내", "며느리", "사위", "손주"];
 const OTHER = "직접 쓰기";
 
-export function ClaimForm({ plan, me, want, onAdd }: { plan: Plan; me: string; want: string; onAdd: (who: string, gift: string) => void }) {
+export function ClaimForm({ plan, me, want, quiet, onAdd }: { plan: Plan; me: string; want: string; /** 이미 찜했으면 보내기가 먼저라 이 단추는 눌러 둔다 */ quiet?: boolean; onAdd: (who: string, gift: string) => void }) {
   const [who, setWho] = useState<string | null>(null);
   const [custom, setCustom] = useState("");
   const [gift, setGift] = useState(want);
@@ -55,7 +55,7 @@ export function ClaimForm({ plan, me, want, onAdd }: { plan: Plan; me: string; w
           {[...WHO, OTHER].map((w) => <option key={w}>{w}</option>)}
         </select>
         <input ref={giftBox} aria-label="찜할 선물" placeholder="찜할 선물" value={gift} onChange={(e) => setGift(e.target.value)} maxLength={TEXT} autoComplete="off" />
-        <button type="submit" className="main" disabled={full}>찜하기</button>
+        <button type="submit" className={quiet && !typed ? "sub" : "main"} disabled={full}>찜하기</button>
       </div>
       {picked === OTHER && <input aria-label="이름" placeholder="식구들이 부르는 이름 (예: 준이 아빠)" value={custom} onChange={(e) => setCustom(e.target.value)} maxLength={12} />}
       {full && <p className="say">한 목록에는 {MAX_CLAIMS}개까지 넣을 수 있습니다.</p>}

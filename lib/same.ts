@@ -93,6 +93,25 @@ function gather(words: string[]): string[] {
   return out;
 }
 
+const BRANDS = new Set(BASE.values());
+/** 첫 낱말이어도 브랜드가 아닌 말 */
+const PLAIN = /^(프리미엄|고급|선물|수제|국내산|호텔|천연|명품|안마기)/;
+/**
+ * 적힌 이름은 달라도 브랜드가 같은 것들. "삼성 갤럭시 A37"과 "갤럭시 A18"은 갤럭시로 묶인다.
+ * 첫 낱말이 같거나, 앞의 두 낱말에 아는 브랜드가 함께 있을 때만 같다고 본다. at은 그 자리들
+ */
+export function sameBrand(list: string[]): { name: string; at: number[] } | null {
+  const at = new Map<string, number[]>();
+  list.forEach((n, i) => {
+    for (const w of new Set(wordsOf(n).slice(0, 2).filter((w, k) => !PLAIN.test(w) && (k === 0 || BRANDS.has(w))))) at.set(w, [...(at.get(w) ?? []), i]);
+  });
+  const [best] = [...at].filter(([, where]) => where.length > 1).sort((a, b) => b[1].length - a[1].length);
+  if (!best) return null;
+  const [word, where] = best;
+  const spoken = SAME.find(([other, base]) => base === word && /[가-힣]/.test(other))?.[0];
+  return { name: spoken ?? list[where[0]!]!.split(/\s+/)[0]!, at: where };
+}
+
 const seen = new Map<string, { words: string[]; line: string; raw: string }>();
 /** 찜 화면은 이름 칠백 개를 글자를 칠 때마다 견주므로 한 번 나눈 것은 돌려쓴다 */
 function read(s: string) {

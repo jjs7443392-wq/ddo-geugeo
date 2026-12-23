@@ -20,7 +20,7 @@ export function DateDesk({ plan, onChange, onOther }: Props) {
   const [next] = dates;
   const birthday = when?.kind === "lunar" || when?.kind === "solar" ? when : null;
 
-  const link = typeof window === "undefined" ? "" : planLink(window.location.origin, plan.id);
+  const link = typeof window === "undefined" ? "" : planLink(window.location.origin, plan);
   const google = when && googleEvent({ to: plan.to, when, link, from: now });
 
   /** 달을 바꾸면 그 달에 없는 날은 마지막 날로 맞춘다 */
@@ -46,7 +46,7 @@ export function DateDesk({ plan, onChange, onOther }: Props) {
   }
 
   return (
-    <section className="date">
+    <section className="date" id="when">
       <h2>{next ? `${koreanDay(next)}, ${dday(daysBetween(now, next))}` : visit ? "누구에게 드리나요?" : "누구에게 언제 드리나요?"}</h2>
       <div className="row">
         <select aria-label="받는 분" value={plan.to} onChange={(e) => (used(plan) ? setOther(e.target.value) : onChange({ to: e.target.value }))}>
@@ -86,7 +86,7 @@ export function DateDesk({ plan, onChange, onOther }: Props) {
             <button type="button" className="sub" onClick={save}>휴대폰 달력에 5년치 넣기</button>
             {google && <a className="link" href={google.url} target="_blank" rel="noreferrer">구글 달력에는 {koreanDate(google.day)}{google.ahead && "(2주 전)"} 하루만 넣기</a>}
           </div>
-          <p role="status">{said || `${canAhead(next, now) ? "2주 전 아침과 그날 아침에 알려 드립니다." : "이번에는 2주 전 아침이 지나 그날 아침에만 알려 드리고, 다음 해부터는 2주 전에도 알려 드립니다."} 이름과 찜한 선물은 달력에 넣지 않습니다.`}</p>
+          <p role="status">{said || `${canAhead(next, now) ? "2주 전 아침과 그날 아침에 알려 드립니다." : "이번에는 2주 전 아침이 지나 그날 아침에만 알려 드리고, 다음 해부터는 2주 전에도 알려 드립니다."} 누르면 새로 잰 AI 답과 찜 목록이 열립니다. 식구 이름과 찜한 선물은 달력에 넣지 않습니다.`}</p>
         </>
       )}
     </section>

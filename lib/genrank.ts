@@ -108,7 +108,7 @@ const loadBook = unstable_cache(
     if (gaps.length) console.error("빠진 질문", gaps.join(", "));
     return book;
   },
-  ["gift-book-7"],
+  ["gift-book-10"],
   { revalidate: KEEP },
 );
 
@@ -137,7 +137,8 @@ export const giftBook = cache(async (): Promise<Book> => {
   let part: Book | undefined;
   for (const [i, week] of (await recentWeeks()).entries()) {
     try {
-      const book = await bookOf(week, i === 0);
+      const got = await bookOf(week, i === 0);
+      const book: Book = i === 0 ? got : { ...got, waiting: true };
       if (!thin(book.gaps?.length ?? 0)) return book;
       part ??= book;
     } catch (error) {

@@ -134,6 +134,15 @@ describe("겹치는 것을 덜 겹친다고 하지 않는다", () => {
     expect(v.title).toBe("정관장 홍삼정 에브리타임, 겹치기 쉽습니다");
     expect(v.lead).toBe("AI 6곳 가운데 이 이름은 AI0만 말했지만, 브랜드가 같은 정관장은 6곳이 맨 먼저 권했습니다.");
   });
+  test("정관장을 피하라면서 또 홍삼을 먼저 권하지 않는다", () => {
+    const more = ask(["가나", "가다", "가라", "가"], { 가: "정관장", 나: "참다한", 다: "휴테크", 라: "투미" });
+    const kinds: Record<string, string[]> = { 정관장: ["홍삼"], 참다한: ["홍삼"], 휴테크: ["안마기"] };
+    const known = { ...more, gifts: more.gifts.map((g) => ({ ...g, kinds: kinds[g.name] })) };
+    expect(aloneIn(known).map((g) => g.name)).toEqual(["휴테크", "투미", "참다한"]);
+    // 안마기를 보다가 바꾸러 왔으면 안마기도 뒤로 간다
+    const pulio = { ...known.gifts.find((g) => g.name === "휴테크")!, id: "x", name: "풀리오" };
+    expect(aloneIn({ ...known, gifts: [...known.gifts, pulio] }, "x").map((g) => g.name)[0]).toBe("투미");
+  });
   test("브랜드만 적힌 이름이 없어도, 첫 낱말이 같은 이름을 다른 곳이 말했으면 덜 겹친다고 하지 않는다", () => {
     const more = ask(["가", "가", "나", "다"], { 가: "록시땅 시어 버터", 나: "록시땅 엑스퍼트", 다: "이솝" });
     expect(aloneIn(more).map((g) => g.name)).toEqual(["이솝"]);
@@ -145,7 +154,7 @@ describe("겹치는 것을 덜 겹친다고 하지 않는다", () => {
   test("맡은 선물과 같은 브랜드를 다음에 겹칠 것으로 알리지 않는다", () => {
     const more = ask(["가나", "가나", "가다", "가다", "가라"], { 가: "정관장", 나: "정관장 홍삼정", 다: "풀리오", 라: "설화수" });
     const v = afterVerdict(gift(more, "정관장"), more);
-    expect(v.title).toBe("내가 정관장을 맡으면, 다음으로 겹치기 쉬운 건 풀리오입니다");
+    expect(v.title).toBe("정관장을 빼면 AI 두 곳이 풀리오를 맨 앞에 둡니다");
     expect(v.lead).toContain("정관장과 그 브랜드의 다른 이름을 빼고");
   });
   test("셋이 비기면 셋 다 적는다", () => {

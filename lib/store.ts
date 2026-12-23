@@ -1,4 +1,4 @@
-import { blank, merge, newPlan, pack, unpack, type Plan } from "./plan";
+import { blank, idsOf, live, merge, newPlan, pack, sameGift, sameList, unpack, used, type Plan } from "./plan";
 
 /** 찜 목록은 이 기기와 주고받는 주소에만 있다. 저장이 막힌 브라우저에서는 창을 닫을 때까지 여기 담아 두어, 다른 화면에 다녀와도 같은 목록에 찜한다. */
 const held = new Map<string, string>();
@@ -41,9 +41,9 @@ export function savedPlans(): Plan[] {
   }
 }
 
-/** 저장했으면 참. 거짓이면 창을 닫을 때 사라지니 화면이 그렇게 알려야 한다. 비어 있는 목록만 치우고, 적은 것이 있거나 단톡방에 보낸 목록은 몇 개든 버리지 않는다. */
+/** 저장했으면 참. 거짓이면 창을 닫을 때 사라지니 화면이 그렇게 알려야 한다. 비어 있는 목록과 이 목록에 합친 목록만 치우고, 적은 것이 있거나 단톡방에 보낸 목록은 몇 개든 버리지 않는다. */
 export function savePlan(plan: Plan): boolean {
-  const saved = set(PLANS, JSON.stringify([plan, ...savedPlans().filter((p) => p.id !== plan.id && (!blank(p) || listOf(SENT).includes(p.id)))]));
+  const saved = set(PLANS, JSON.stringify([plan, ...savedPlans().filter((p) => !sameList(p, plan) && (!blank(p) || idsOf(p).some((id) => listOf(SENT).includes(id))))]));
   return set(NOW, plan.id) && saved;
 }
 
@@ -54,14 +54,29 @@ export function onOtherTab(changed: () => void) {
   return () => window.removeEventListener("storage", heard);
 }
 
-/** 받은 주소나 열어 둔 화면의 판을 이 기기에 저장된 같은 판과 합친다. */
-export function adopt(plan: Plan): Plan {
-  const mine = savedPlans().find((p) => p.id === plan.id);
-  return mine ? merge(mine, plan) : plan;
+/** 받은 주소나 열어 둔 화면의 판을 이 기기에 저장된 같은 판과 합친다. 남이 이미 하나로 합쳐 보낸 주소면 내가 따로 둔 것까지 모은다. */
+export const adopt = (plan: Plan): Plan => savedPlans().filter((p) => sameList(p, plan)).reduce(merge, plan);
+
+/**
+ * 처음 보는 목록의 주소를 열었는데, 같은 분 것을 이 휴대폰에서 따로 만들어 둔 것이 있으면 그 목록.
+ * 둘이 저마다 첫 화면에서 찜하면 이렇게 된다. 겹친 선물이 있는 목록을 먼저 고른다. 다른 분일 수도 있어(두 집의 엄마) 합치기 전에 묻는다.
+ */
+export function rivalOf(got: Plan): Plan | null {
+  const plans = savedPlans();
+  if (plans.some((p) => sameList(p, got))) return null;
+  const mine = plans.filter((p) => p.to === got.to && used(p));
+  return mine.find((p) => clashOf(p, got)) ?? mine[0] ?? null;
+}
+/** 두 목록에 같은 선물이 있으면 그 두 찜 */
+export function clashOf(mine: Plan, got: Plan) {
+  for (const a of live(mine)) for (const b of live(got)) if (sameGift(a.gift, b.gift)) return { mine: a, got: b };
+  return null;
 }
 
+/** 이 기기에 저장된 같은 판. 따로 있다가 하나로 합친 것도 같은 판이다 */
+export const savedOf = (plan: Plan) => savedPlans().find((p) => sameList(p, plan)) ?? null;
 /** 달력에서 번호로 찾아온 판 */
-export const planById = (id: string) => savedPlans().find((p) => p.id === id) ?? null;
+export const planById = (id: string) => savedPlans().find((p) => idsOf(p).includes(id)) ?? null;
 
 export function currentPlan(): Plan {
   const plans = savedPlans();

@@ -10,13 +10,13 @@ const asset = (name: string) => readFile(join(process.cwd(), "assets", name));
 const picture = async (name: string) => `data:image/png;base64,${(await asset(`${name}.png`)).toString("base64")}`;
 
 type Box = { label: string; color?: string };
-type Props = { title: string; lead: string; boxes: Box[]; scene?: "cabinet" | "pots"; face?: "blank" | "side" | "smile"; week?: string };
+type Props = { title: string; lead: string; boxes: Box[]; scene?: "cabinet" | "pots"; face?: "blank" | "side" | "smile"; week?: string; /** 엄마 말풍선 */ says?: string };
 
 /** 제목 글꼴에 없는 글자(è 같은)는 기본 글자로 바꾸고, 이름인 "또 그거"는 줄 끝에서 갈라지지 않게 붙인다 */
 const fit = (text: string) => bare(text).replaceAll("또 그거", "또\u00a0그거");
 
 /** 단톡방에 주소를 붙였을 때 보이는 그림. 화면과 같은 장롱에 같은 상자를 쌓는다. */
-export async function roomImage({ title, lead, boxes, scene = "cabinet", face = "blank", week }: Props) {
+export async function roomImage({ title, lead, boxes, scene = "cabinet", face = "blank", week, says }: Props) {
   const pots = scene === "pots";
   const [font, cabinet, red, ochre, teal, pot, person] = await Promise.all([asset("gmarket-sans-bold.ttf"), picture("cabinet"), picture("box-red"), picture("box-ochre"), picture("box-teal"), picture("pot"), picture(pots ? "son-blank" : `mom-${face}`)]);
   const boxOf: Record<string, string> = { ochre, teal };
@@ -48,6 +48,12 @@ export async function roomImage({ title, lead, boxes, scene = "cabinet", face = 
           )}
       {week && <div style={{ position: "absolute", left: 64, bottom: 40, display: "flex", fontSize: 24 }}>{`출처: GenRank.com, ${week.slice(0, 4)}년 ${koreanDate(week)} 주`}</div>}
       <img src={person} width={pots ? 210 : 260} height={pots ? 365 : 366} style={{ position: "absolute", right: pots ? -8 : 8, bottom: 22 }} />
+      {says && (
+        <div style={{ position: "absolute", right: 30, top: 118, display: "flex", padding: "20px 30px 16px", borderRadius: 34, background: "#fffdf3", fontSize: 46, letterSpacing: -2, boxShadow: "0 6px 6px rgba(60, 30, 10, .22)" }}>
+          {says}
+          <div style={{ position: "absolute", right: 92, bottom: -14, width: 30, height: 30, background: "#fffdf3", transform: "rotate(45deg)", display: "flex" }} />
+        </div>
+      )}
     </div>,
     { ...OG_SIZE, fonts: [{ name: "Gmarket", data: font, weight: 700, style: "normal" }] },
   );
