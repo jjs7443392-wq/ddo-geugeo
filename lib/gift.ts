@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { giftBook } from "./genrank";
 import { hitsOf } from "./odds";
+import { plain } from "./shape";
 import { giftVerdict, topic } from "./verdict";
 import { giftPath, josa } from "./words";
 
@@ -14,5 +15,5 @@ export async function giftMeta(slug: string, from?: string): Promise<Metadata> {
   const hit = (await giftHits(slug, from)).hits[0];
   if (!hit) return {};
   const v = giftVerdict(hit.gift, hit.q);
-  return { title: v.title, description: `${josa(topic(hit.q.text), "을", "를")} 물었을 때: ${v.lead}`, alternates: { canonical: giftPath(hit.gift.slug) } };
+  return { title: v.title, description: `${plain(hit.gift.name)}: ${josa(topic(hit.q.text), "을", "를")} 물었을 때, ${v.lead}`, alternates: { canonical: giftPath(hit.gift.slug) } };
 }

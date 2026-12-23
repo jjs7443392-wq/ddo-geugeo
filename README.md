@@ -23,7 +23,7 @@ GENRANK_API_KEY=mock
 GENRANK_BASE_URL=http://localhost:4010
 ```
 
-시험은 `npm test`(293개), 타입 확인은 `npm run typecheck`입니다.
+시험은 `npm test`(294개), 타입 확인은 `npm run typecheck`입니다.
 
 ## GenRank.com API를 쓴 곳
 
@@ -38,6 +38,8 @@ GENRANK_BASE_URL=http://localhost:4010
 ## 화면
 
 ![휴대폰 화면 여덟 장: 남매 수 고르기, 셋이 들고 온 세 상자가 90포라는 말, 1년에 360일이 빨갛게 찬 홍삼 달력, 한 사람만 사서 초록 120일로 줄어든 달력, 정관장이 적힌 찜 화면, 찜하고 단톡방에 보낼 글, 겹친 찜 목록, 지금 남은 포](docs/screens.png)
+
+첫 장이 처음 여는 화면입니다. 설명을 읽지 않아도 단추가 셋뿐이고, 하나를 누르면 바로 결과가 나옵니다.
 
 ## 항목마다 볼 화면과 코드
 
@@ -91,13 +93,60 @@ GenRank.com의 2026년 12월 20일 주 답입니다.
 | 폭 | 352px부터 한 줄로 쌓고 달력은 석 달씩, 928px부터 두 칸에 넉 달씩. 320~351px에서는 달력 글자를 줄입니다 |
 | 움직임 | 상자는 처음 열 때 한 번 쌓이고 그 뒤로는 누를 때만 움직입니다. 달력은 보일 때 한 번 찹니다. 동작 줄이기를 켜면 결과가 바로 보입니다 |
 
+위 규칙은 [globals.css](app/globals.css)에 이렇게 들어 있습니다.
+
+```css
+:root { --gap: clamp(3.25rem, 9vw, 6rem); --side: max(1.25rem, calc((100vw - 66rem) / 2)); }  /* 좁으면 양옆 20px, 넓으면 가운데 1056px */
+button, select, input { min-height: 3.25rem; }                                              /* 누르는 곳 52px */
+.link, .top a, .links a { min-height: 2.75rem; }                                            /* 글 사이 링크도 44px */
+@media (max-width: 21.99rem) { .days b { font-size: .8125rem; } }                           /* 320~351px */
+@media (min-width: 58rem) { .months { grid-template-columns: repeat(4, minmax(0, 1fr)); } } /* 928px부터 넉 달씩 */
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+```
+
 폭 320, 360, 375, 390, 412, 430px에서 화면 스물여섯 가지를 쟀습니다. 156번 모두 옆으로 넘친 곳 0, 44px보다 작은 누를 곳 0, 가장 낮은 글자 대비 4.55입니다. 잰 표와 고친 것은 [docs/phone.md](docs/phone.md)에 있습니다.
+
+## 주소마다 다른 제목, 설명, 공유 그림
+
+사이트맵에 올린 주소 130개를 모두 열어 봤습니다(2026년 12월 24일). 제목도, 설명도, 공유 그림도 130가지이고 서로 같은 것이 없습니다. 그 주 답으로 만들기 때문에 새 주가 오면 함께 바뀝니다.
+
+| 주소 | 제목 | 설명 첫 문장 |
+|---|---|---|
+| `/` | 또 그거: 엄마 선물, 형제끼리 안 겹치게 찜하기 | 형제가 저마다 AI에게 엄마 선물을 물으면 같은 걸 살 수 있습니다. |
+| `/q/products-best-general-2` | 부모님 선물로 인기 있는 브랜드: 다들 정관장부터 말합니다 | AI 6곳이 모두 정관장을 맨 먼저 권했습니다. |
+| `/q/beauty-best-general-4` | 부모님 선물용 화장품 브랜드: 설화수부터 겹칩니다 | AI 6곳 가운데 5곳이 설화수부터 말했습니다. |
+| `/g/설화수` | 설화수, 겹치기 쉽습니다 | 설화수: 부모님 선물용 화장품 브랜드를 물었을 때, AI 6곳 가운데 5곳이 맨 먼저 권했습니다. |
+
+```tsx
+// app/q/[slug]/page.tsx
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const { q } = await load(props);
+  if (!q) return {};
+  const v = questionVerdict(q);
+  return { title: `${topic(q.text)}: ${v.title}`, description: `${v.lead} AI 한 곳만 말한 선물 ${aloneIn(q).length}가지도 함께 봅니다.`, alternates: { canonical: `/q/${encodeURIComponent(q.slug)}` } };
+}
+```
+
+선물 주소는 [lib/gift.ts](lib/gift.ts), 공유 그림은 같은 폴더의 `opengraph-image.tsx`가 만듭니다.
 
 ## 비었거나, 늦거나, 못 받았을 때
 
 ![찾는 이름이 없을 때, 목록이 늦을 때, 목록을 못 받았을 때, 화면이 늦을 때, 새 주의 답이 아직일 때, 답을 못 받았을 때](docs/states.png)
 
 답을 늦추거나 끊어서 찍은 실제 화면입니다. 같은 화면을 다시 보려면 받아 둔 답을 넣고 `node scripts/mock-saved.mjs <폴더>`로 그 답을 돌려주는 서버를 켤 수 있습니다. 앞에 `SLOW=5000`을 붙이면 늦게, `FAIL=1`을 붙이면 실패로 답합니다.
+
+찾기 칸은 상태를 셋으로 나눠 다르게 말합니다([Search.tsx](components/Search.tsx)에서 줄임).
+
+```tsx
+if (state === "loading") return <p className="say" role="status">AI 답을 펼치는 중입니다.</p>;
+if (state === "failed")
+  return (
+    <div className="say" role="alert">
+      <p>이름 목록을 받지 못해 겹치는지 아직 모릅니다. <button type="button" className="link" onClick={retry}>다시 받기</button></p>
+      <ClaimButton gift={typed} occasion="누구에게나" />
+    </div>
+  );
+```
 
 | 때 | 화면에 나오는 것 | 코드 |
 |---|---|---|
