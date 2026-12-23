@@ -1,3 +1,4 @@
+import { birthCode, birthOf, codeOf, DAY_NAME, setupOf, type Birth, type Given, type Setup } from "./hongsam";
 import { blank, idsOf, live, merge, newPlan, pack, sameGift, sameList, unpack, used, type Plan } from "./plan";
 
 /** 찜 목록은 이 기기와 주고받는 주소에만 있다. 저장이 막힌 브라우저에서는 창을 닫을 때까지 여기 담아 두어, 다른 화면에 다녀와도 같은 목록에 찜한다. */
@@ -7,6 +8,8 @@ const NOW = "ddo:now";
 const ME = "ddo:me";
 const MINE = "ddo:mine";
 const SENT = "ddo:sent";
+const YEAR = "ddo:year";
+const LEFT = "ddo:left";
 
 const get = (key: string) => {
   const here = held.get(key);
@@ -92,3 +95,27 @@ export const isMine = (id: string) => listOf(MINE).includes(id);
 export const markMine = (id: string) => note(MINE, id);
 /** 단톡방에 보낸 목록. 비어 있어도 식구가 채워 돌려보내므로 치우지 않는다. */
 export const markSent = (id: string) => note(SENT, id);
+
+/** 홍삼 달력에서 고른 것. 한 사람만 사면 어떤지는 볼 때마다 눌러 보는 것이라 적어 두지 않는다. 생신은 찜 목록에 적어 둔 엄마 생신이 있으면 그것을 쓴다 */
+export function savedYear(): Setup | null {
+  const [code = "", birth] = (get(YEAR) ?? "").split(" ");
+  const setup = setupOf(code);
+  return setup && { ...setup, birth: birthOf(birth) ?? savedBirth() };
+}
+export const saveYear = (s: Setup) => set(YEAR, `${codeOf({ ...s, one: false })} ${s.birth ? birthCode(s.birth) : ""}`);
+export function savedBirth(): Birth | null {
+  const when = savedPlans().find((p) => p.to === "엄마" && (p.when?.kind === "lunar" || p.when?.kind === "solar"))?.when;
+  return when && "month" in when ? when : null;
+}
+
+/** 마지막으로 드린 홍삼. 이 휴대폰에만 있고 주소에도 휴대폰 달력에도 넣지 않는다 */
+export function savedLeft(): Given | null {
+  try {
+    const g = JSON.parse(get(LEFT) ?? "null") as Given | null;
+    const whole = (n: unknown, most: number) => Number.isInteger(n) && Number(n) > 0 && Number(n) <= most;
+    return g && (g.day === "other" || g.day in DAY_NAME) && /^\d{4}-\d{2}-\d{2}$/.test(g.date) && !Number.isNaN(Date.parse(g.date)) && whole(g.boxes, 9) && whole(g.pack, 100) && whole(g.eaters, 2) ? g : null;
+  } catch {
+    return null;
+  }
+}
+export const saveLeft = (g: Given | null) => set(LEFT, JSON.stringify(g));

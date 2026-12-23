@@ -1,4 +1,6 @@
+import { packOf } from "@/lib/dose";
 import { giftBook } from "@/lib/genrank";
+import { ORDER, redOf, START } from "@/lib/hongsam";
 import { OG_SIZE, roomImage } from "@/lib/og";
 import { boxesOf } from "@/components/Stage";
 import { head } from "@/lib/shape";
@@ -16,8 +18,11 @@ export default async function Image() {
   const [round] = roundsOf(book);
   // 모든 AI의 첫 추천이 같은 주에만 "셋 다"라고 쓴다. 누가 어디에 묻든 같은 결과라 지어낸 말이 아니다.
   if (round && round.heard.length > 2 && new Set(round.heard.map((h) => h.slug)).size === 1) {
-    const hands = deal(round, 3, () => 0);
-    return roomImage({ title: `AI에게 엄마\u00a0선물을 물으면 ${COUNT[3]}\u00a0다\u00a0${hands[0]!.gift}`, lead, boxes: hands.map((h) => ({ label: `${h.who} ${h.gift}` })), week: book.week, says: MOM.all });
+    const hands = deal(round, START.kids, () => 0);
+    // 홍삼이면 화면과 같은 셈을 적는다. 드리는 날 네 번에 한 상자씩이다
+    const each = ORDER.length * packOf(book.dose);
+    const say = redOf(book) ? `${COUNT[START.kids]}이 저마다 사면 1년에 ${START.kids * each}일 치이지만, 한 사람만 사면 ${each}일 치입니다.` : lead;
+    return roomImage({ title: `AI에게 엄마\u00a0선물을 물으면 ${COUNT[START.kids]}\u00a0다\u00a0${hands[0]!.gift}`, lead: say, boxes: hands.map((h) => ({ label: `${h.who} ${h.gift}` })), week: book.week, says: MOM.all });
   }
   const q = leadOf(book.questions);
   const top = q && head(q);

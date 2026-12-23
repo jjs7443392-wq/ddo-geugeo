@@ -37,36 +37,44 @@ export const canAhead = (date: string, from: string) => addDays(date, -AHEAD_DAY
  */
 export const planLink = (origin: string, plan: Plan) => `${origin}/family#p=${pack(bareOf(plan))}&cal=1`;
 
+/** 하루짜리 일정 하나. 그날 아침 9시에 알린다 */
+type Event = { uid: string; day: string; title: string; note: string; link: string; from: string; seq?: number };
+const eventLines = ({ uid, day, title, note, link, from, seq = 0 }: Event) => [
+  "BEGIN:VEVENT",
+  `UID:${uid}@ddo-geugeo`,
+  `DTSTAMP:${compact(from)}T000000Z`,
+  `SEQUENCE:${seq}`,
+  `DTSTART;VALUE=DATE:${compact(day)}`,
+  `DTEND;VALUE=DATE:${compact(addDays(day, 1))}`,
+  `SUMMARY:${safe(title)}`,
+  `DESCRIPTION:${safe(note)}`,
+  `URL:${link}`,
+  "TRANSP:TRANSPARENT",
+  "BEGIN:VALARM",
+  "ACTION:DISPLAY",
+  `DESCRIPTION:${safe(title)}`,
+  "TRIGGER:PT9H",
+  "END:VALARM",
+  "END:VEVENT",
+];
+const fileOf = (events: string[]) => ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ddo-geugeo//KO", "CALSCALE:GREGORIAN", ...events, "END:VCALENDAR"].map(fold).join("\r\n") + "\r\n";
+
+/** 홍삼이 떨어지는 날 하루. 누가 언제 몇 상자를 드렸는지는 넣지 않는다. 다시 넣으면 앞의 것을 고친 것으로 알아본다 */
+export const outIcs = ({ out, link, from, at }: { out: string; link: string; from: string; at: number }): string =>
+  fileOf(eventLines({ uid: "hongsam-out", day: out, title: "엄마 홍삼 떨어지는 날", note: `셈한 날입니다. 새로 사 드리기 전에 식구끼리 맞추기: ${link}`, link, from, seq: Math.floor(at / 1000) }));
+
 /** 그날과 2주 전 알림을 앞으로 5년치 넣는다. 음력 생신은 해마다 양력 날짜가 달라 한 번에 바꿔 둔다. 일정 번호에는 날짜 대신 해를 넣어, 고쳐서 다시 넣으면 같은 일정으로 알아보게 한다. */
 export function toIcs({ id, to, when, link, from, at = 0 }: Input): string {
   const name = eventName(to, when);
-  const stamp = `${compact(from)}T000000Z`;
   const events = nextYears(when, from, YEARS).flatMap(({ year, date }) => {
     const ahead = addDays(date, -AHEAD_DAYS);
-    const event = (uid: string, day: string, title: string, note: string) => [
-      "BEGIN:VEVENT",
-      `UID:${uid}-${id}@ddo-geugeo`,
-      `DTSTAMP:${stamp}`,
-      `SEQUENCE:${Math.floor(at / 1000)}`,
-      `DTSTART;VALUE=DATE:${compact(day)}`,
-      `DTEND;VALUE=DATE:${compact(addDays(day, 1))}`,
-      `SUMMARY:${safe(title)}`,
-      `DESCRIPTION:${safe(note)}`,
-      `URL:${link}`,
-      "TRANSP:TRANSPARENT",
-      "BEGIN:VALARM",
-      "ACTION:DISPLAY",
-      `DESCRIPTION:${safe(title)}`,
-      "TRIGGER:PT9H",
-      "END:VALARM",
-      "END:VEVENT",
-    ];
+    const event = (uid: string, day: string, title: string, note: string) => eventLines({ uid: `${uid}-${id}`, day, title, note, link, from, seq: Math.floor(at / 1000) });
     return [
       ...(canAhead(date, from) ? event(`a${year}`, ahead, `${name} 2주 전, 선물 맞추기`, `새로 잰 AI 답과 찜한 선물 보기: ${link}`) : []),
       ...event(`d${year}`, date, name, `드린 선물 적어 두기: ${link}`),
     ];
   });
-  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ddo-geugeo//KO", "CALSCALE:GREGORIAN", ...events, "END:VCALENDAR"].map(fold).join("\r\n") + "\r\n";
+  return fileOf(events);
 }
 
 /** 구글 달력은 파일 대신 주소 하나로 다음 한 번만 넣는다. 2주 넘게 남았으면 준비할 날을, 아니면 그날을 넣는다. */

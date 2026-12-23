@@ -108,7 +108,7 @@ const loadBook = unstable_cache(
     if (gaps.length) console.error("빠진 질문", gaps.join(", "));
     return book;
   },
-  ["gift-book-10"],
+  ["gift-book-12"],
   { revalidate: KEEP },
 );
 

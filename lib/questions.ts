@@ -27,6 +27,8 @@ export const GIFT_SLUGS = [
 
 /** 부모님 선물로 인기 있는 브랜드를 물은 질문. 첫 화면을 연다. */
 export const PARENTS = "products-best-general-2";
+/** 부모님 건강 선물로 인기 많은 제품을 물은 질문 */
+export const HEALTH = "health-best-general-4";
 
 /** 부모님 선물을 물은 질문을 부르는 짧은 이름: "이번엔 화장품을 물어보기". 엄마 선물부터 */
 export const ASK: Record<string, string> = {
@@ -34,7 +36,7 @@ export const ASK: Record<string, string> = {
   "beauty-best-general-4": "화장품",
   "electronics-phones-best-general-4": "효도폰",
   "food-wine-best-wine-gift": "와인",
-  "health-best-general-4": "건강 선물",
+  [HEALTH]: "건강 선물",
 };
 
 /** 찾기 칸에 갈래를 적었을 때 그 질문으로 이어 줄 말 */

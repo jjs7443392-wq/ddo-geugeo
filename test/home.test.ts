@@ -13,7 +13,7 @@ import { sameBrand } from "@/lib/same";
 import { noteOf, send } from "@/lib/send";
 import { toBook } from "@/lib/shape";
 import { savedPlans, savePlan } from "@/lib/store";
-import { deal, gist, MOM as MOMS, momSays, nextRound, opening, roundsOf, sizes, tell, WHO, type Round } from "@/lib/story";
+import { brief, deal, gist, MOM as MOMS, momSays, nextRound, opening, roundsOf, sizes, tell, WHO, type Round } from "@/lib/story";
 import type { Book } from "@/lib/types";
 import { bulk, WEEK } from "./fixture.mjs";
 
@@ -83,6 +83,8 @@ describe("남매가 AI에게 물어 온 선물", () => {
     expect(gist(of(3, "꽃", "차", "꽃"))).toEqual({ line: "세 곳 가운데 두 곳이 꽃부터", label: "꽃" });
     expect(gist(of(3, "삼성 갤럭시 A37", "갤럭시 A18 LTE", "LG 폴더 2"))).toEqual({ line: "이름은 달라도 두 곳이 갤럭시", label: "갤럭시" });
     expect(gist(of(3, "꽃", "차", "떡"))).toEqual({ line: "세 곳이 다\u00a0다릅니다", label: null });
+    // 상자에 이름이 적힌 네 줄에서는 이름을 되풀이하지 않는다
+    expect([of(4, "꽃", "꽃", "꽃", "꽃"), of(3, "꽃", "차", "꽃"), of(3, "삼성 갤럭시 A37", "갤럭시 A18 LTE", "LG 폴더 2"), of(3, "꽃", "차", "떡")].map((r) => brief(r).replace(/\u00a0/g, " "))).toEqual(["네 곳 모두", "세 곳 가운데 두 곳", "이름은 달라도 두 곳", "세 곳이 다 다름"]);
     expect(opening(of(6, "꽃", "꽃", "차"))).toContain("AI 여섯 곳 가운데 두 곳이 꽃부터 권합니다");
     expect(opening(of(3, "꽃", "차", "떡"))).toContain("맨 먼저 권하는 게 다릅니다");
   });
@@ -185,7 +187,7 @@ describe("비었거나 늦거나 못 받았을 때", () => {
   });
   test("다 받은 주의 첫 화면: AI가 맨 먼저 권한 이름과 잰 주, 남매 수 단추가 나오고 0편은 아래 근거에만 있다", async () => {
     const got = await home();
-    expect(got).toMatch(/AI 여섯 곳이 모두 홍삼나라부터 권합니다.*GenRank\.com 12월 20일 주.*몇 남매인가요\?.*12월 20일 주에 AI가 실제로 권한.*둘.*셋.*넷/);
+    expect(got).toMatch(/AI 여섯 곳이 모두 홍삼나라부터 권합니다.*GenRank\.com 12월 20일 주.*몇 남매인가요\?.*둘.*셋.*넷.*AI가 실제로 권한 첫 선물/);
     expect(got.indexOf("0편")).toBeGreaterThan(got.indexOf("사려는 선물이 따로 있나요?"));
     expect(got).not.toContain("형제끼리 겹칠 걱정");
     expect(got).not.toContain("아직 받지 못");

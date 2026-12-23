@@ -1,3 +1,4 @@
+import type { Dose } from "./dose";
 import type { Reading } from "./silence";
 
 /** 화면이 쓰는 모양. GenRank.com 응답에서 필요한 것만 추린다. */
@@ -25,9 +26,9 @@ export type Question = {
 
 /**
  * gaps: 물었지만 이 주의 답을 받지 못한 질문. 여기 나올 이름을 없다고 하지 않으려고 적어 둔다.
- * talk: 답 원문을 모두 읽고 고른, 겹침이나 형제를 말한 문장. waiting: 가장 새 답을 받지 못해 앞 주의 답을 쓰는 중
+ * talk: 답 원문을 모두 읽고 고른, 겹침이나 형제를 말한 문장. dose: 부모님 선물과 건강 선물을 물은 답에서 찾은 홍삼 상자의 크기와, 며칠 치인지 말한 문장. waiting: 가장 새 답을 받지 못해 앞 주의 답을 쓰는 중
  */
-export type Book = { week: string; questions: Question[]; gaps?: string[]; talk?: Reading; waiting?: boolean };
+export type Book = { week: string; questions: Question[]; gaps?: string[]; talk?: Reading; dose?: Dose; waiting?: boolean };
 
 /** 이름 하나가 어느 주에 AI 몇 개 가운데 몇 개의 답에 나왔는지 */
 export type WeekCount = { week: string; said: number; asked: number };

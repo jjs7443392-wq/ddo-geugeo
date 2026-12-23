@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Going } from "@/components/Going";
 import { Again } from "@/components/MyList";
+import { House } from "@/components/House";
 import { Nobody } from "@/components/Nobody";
 import { Search } from "@/components/Search";
-import { Story } from "@/components/Story";
 import { Foot, Top } from "@/components/Top";
+import { today } from "@/lib/dates";
 import { giftBook } from "@/lib/genrank";
-import { gist, roundsOf, type Round } from "@/lib/story";
+import { redOf } from "@/lib/hongsam";
+import { brief, gist, roundsOf, type Round } from "@/lib/story";
 import { HOME_LINE, topic } from "@/lib/verdict";
 import { plain } from "@/lib/shape";
 import { genrankQuestion, koreanDate, withKind } from "@/lib/words";
@@ -19,8 +21,10 @@ export const metadata: Metadata = { alternates: { canonical: "/" } };
 const KNOWN = 4;
 
 export default async function Home() {
-  const { week, questions, talk, gaps = [], waiting } = await giftBook();
-  const rounds = roundsOf({ week, questions, talk });
+  const book = await giftBook();
+  const red = redOf(book);
+  const { week, questions, talk, gaps = [], waiting } = book;
+  const rounds = roundsOf(book);
   const rows = rounds.filter((r) => r.heard.length >= KNOWN);
   const rest = questions.filter((q) => !rows.some((r) => r.q === q.slug));
   // 찾기 보기: 첫 추천이 겹친 이름과, 정관장을 맡고 나면 앞에 오는 이름
@@ -33,14 +37,14 @@ export default async function Home() {
 
   return (
     <>
-      <Story rounds={rounds} week={week} title={HOME_LINE} top={<Top />} />
-      <Again />
+      <House rounds={rounds} week={week} title={HOME_LINE} top={<Top />} red={red} now={today()} />
+      <Again born={!!red} />
       <main className="page">
         {waiting && <p className="late" role="status">가장 새 답을 아직 받지 못해 {koreanDate(week)} 주의 답으로 보여 드립니다. 새 답이 오면 저절로 바뀝니다.</p>}
         {rows.length > 0 && (
           <section className="gist">
             <h2>엄마 선물은 이렇게 겹칩니다</h2>
-            <p>AI 여러 곳이 맨 먼저 권한 이름입니다. 저마다 하나씩 물어 그대로 사면 빨간 상자가 겹칩니다.</p>
+            <p>빨간 상자는 AI 여러 곳이 맨 먼저 권한 이름입니다.{rows.some((r) => r.heard.length < r.asked) && " 첫 추천이 기록에 없는 답은 뺐습니다."}</p>
             <ul>{rows.map((r) => <Row key={r.q} round={r} week={week} />)}</ul>
             {rest.length > 0 && (
               <details>
@@ -65,14 +69,14 @@ export default async function Home() {
 
 /** 물은 것 하나에 상자 하나. 여러 곳이 같은 이름이면 빨간 상자에 그 이름을 적는다 */
 function Row({ round, week }: { round: Round; week: string }) {
-  const { line, label } = gist(round);
+  const { label } = gist(round);
   return (
     <li>
       <Link href={`/q/${encodeURIComponent(round.q)}`}>
         <span className="mini" aria-hidden="true"><img src={`/clay/box-${label ? "red" : "teal"}.webp`} width={480} height={153} loading="lazy" alt="" /><i>{label ?? "저마다"}</i></span>
-        <span><b>{round.ask}</b> {line} <Going /></span>
+        <span><b>{round.ask}</b> {brief(round)} <Going /></span>
       </Link>
-      <a className="src" href={genrankQuestion(round.q)} target="_blank" rel="noreferrer" aria-label={`GenRank.com에서 ${round.ask} 답 보기, ${koreanDate(week)} 주`}>GenRank.com {koreanDate(week)} 주</a>
+      <a className="src" href={genrankQuestion(round.q)} target="_blank" rel="noreferrer" aria-label={`GenRank.com에서 ${round.ask} 답 보기, ${koreanDate(week)} 주`}>원래 답</a>
     </li>
   );
 }

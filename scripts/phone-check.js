@@ -33,7 +33,7 @@
   const texts = [...document.querySelectorAll("body *")].filter((e) => seen(e) && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()));
   const sizes = texts.map((e) => ({ what: say(e), px: parseFloat(getComputedStyle(e).fontSize), art: !!e.closest(".box, .hold, .pot, .mini") }));
   const small = (list) => list.reduce((a, b) => (b.px < a.px ? b : a), { px: 99, what: "" });
-  const ratios = texts.filter((e) => !e.closest(".box, .hold, .pot, .mini, .inside")).map((e) => {
+  const ratios = texts.filter((e) => !e.closest(".box, .hold, .pot, .mini, .inside, .swap")).map((e) => {
     let b = e;
     while (b && /, 0\)$/.test(getComputedStyle(b).backgroundColor)) b = b.parentElement;
     // 누른 뒤의 글은 벽에 걸치기도, 장판에 놓이기도 한다. 둘 가운데 대비가 낮은 쪽으로 잰다

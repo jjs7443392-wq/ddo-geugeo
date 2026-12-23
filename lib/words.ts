@@ -34,6 +34,8 @@ export function koreanDate(date: string): string {
   const [, month, day] = date.split("-").map(Number);
   return `${month}월 ${day}일`;
 }
+/** 날짜가 줄 끝에서 "1월"과 "27일"로 갈라지지 않게 붙인다 */
+export const whole = (text: string) => text.replace(/월 (?=\d)/g, "월\u00a0");
 export function koreanDay(date: string): string {
   return `${koreanDate(date)} ${"일월화수목금토"[new Date(date).getUTCDay()]}요일`;
 }
@@ -54,6 +56,9 @@ export const dday = (days: number) => (days === 0 ? "오늘" : days > 0 ? `${day
 
 /** 선물 화면 주소. 어느 질문을 보다가 골랐는지(q)를 함께 담아야 그 질문의 수와 출처로 보여 준다. */
 export const giftPath = (slug: string, q?: string) => (q ? `/q/${encodeURIComponent(q)}/${encodeURIComponent(slug)}` : `/g/${encodeURIComponent(slug)}`);
+
+/** 선물 이름이 미리 적힌 찜 화면 */
+export const wantPath = (gift: string) => `/family#want=${encodeURIComponent(gift)}`;
 
 export const genrankQuestion = (slug: string) => `https://www.genrank.com/ko-kr/q/${encodeURIComponent(slug)}`;
 export const genrankName = (slug: string) => `https://www.genrank.com/ko-kr/e/${encodeURIComponent(slug)}`;

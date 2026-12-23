@@ -65,7 +65,7 @@ export function Search({ label = "지금 사려는 선물", examples = [] }: { l
     <form className="search" onSubmit={submit} role="search">
       <label htmlFor={id}>{label}</label>
       <div className="field">
-        <input ref={input} id={id} value={text} onChange={(e) => setText(e.target.value)} placeholder="설화수, 와인, 안마기" autoComplete="off" enterKeyHint="search" maxLength={40} />
+        <input ref={input} id={id} value={text} onChange={(e) => setText(e.target.value)} placeholder="설화수, 와인" autoComplete="off" enterKeyHint="search" maxLength={40} />
         <button type="submit" disabled={going}>{going ? "여는 중" : "겹치는지 보기"}</button>
       </div>
       {typed && found.length > 0 && (

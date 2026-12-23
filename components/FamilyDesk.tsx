@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { lastDate, nextDates, today } from "@/lib/dates";
+import { birthCode, birthOf } from "@/lib/hongsam";
 import { freshFirst, lastGift, yearWord } from "@/lib/last";
 import { began, blockOf, close, given, isVisit, live, MAX_CLAIMS, merge, newId, newPlan, nextAt, pack, RECEIVERS, sameGift, takenBy, TEXT, unpack, used, whenOf, type Claim, type Plan } from "@/lib/plan";
 import { adopt, currentPlan, isMine, markMine, myName, onOtherTab, planById, rivalOf, saveMyName, savedOf, savedPlans, savePlan } from "@/lib/store";
@@ -20,6 +21,12 @@ import { ShareButton } from "./ShareButton";
 import { ROOM, Stage, type Box } from "./Stage";
 
 const COLORS = ["teal", "ochre", "plum", "blue", "moss"] as const;
+/** 홍삼 달력에서 적은 생신을 들고 왔으면 다시 묻지 않는다. 설이나 추석에 맞춘 목록이면 그날을 그대로 둔다 */
+function withBirth(plan: Plan, code: string | null): Plan {
+  const [birth, when] = [birthOf(code), plan.when];
+  const old = when && "month" in when ? birthCode(when) : when?.kind;
+  return birth && plan.to === "엄마" && (!when || "month" in when) && old !== code ? { ...plan, when: birth, whenAt: nextAt(plan.whenAt) } : plan;
+}
 const inHash = (key: string) => new URLSearchParams(window.location.hash.slice(1)).get(key);
 
 export function FamilyDesk({ top }: { top: React.ReactNode }) {
@@ -81,15 +88,15 @@ export function FamilyDesk({ top }: { top: React.ReactNode }) {
       else if (fresh.length) setNews(fresh.map((c) => `${josa(c.who, "이", "가")} ${josa(c.gift, "을", "를")} 찜했습니다.`).join(" "));
       else if (code && !mine && !inHash("want") && used(before)) setNews(`새 목록을 열었습니다. 전에 적은 ${planTitle(before)} 목록은 그대로 있고, 아래에서 바꿔 열 수 있습니다.`);
       setWant((inHash("want") ?? "").slice(0, TEXT));
-      show(next);
+      show(withBirth(next, inHash("when")));
       // 생신을 적으러 왔으면 그 칸부터 보인다
       if (toDate.current) requestAnimationFrame(() => document.getElementById("when")?.scrollIntoView({ block: "start" }));
       toDate.current = false;
     };
     toDate.current = inHash("when") !== null;
     setMe(myName());
-    // 화면 아래쪽에서 찜하고 왔어도 맨 위의 알림부터 보이게 한다
-    if (inHash("p") && !toDate.current) window.scrollTo({ top: 0, behavior: "instant" });
+    // 화면 아래쪽에서 찜하거나 '이번엔 내가 살게요'를 누르고 왔어도 맨 위부터 보이게 한다
+    if ((inHash("p") || inHash("want")) && !toDate.current) window.scrollTo({ top: 0, behavior: "instant" });
     open();
     window.addEventListener("hashchange", open);
     // 같은 목록을 두 창에 열어 두고 고쳐도 서로 지우지 않게 한다

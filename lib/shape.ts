@@ -1,3 +1,4 @@
+import { readDose } from "./dose";
 import { canon, loose } from "./same";
 import { readAll } from "./silence";
 import type { Ai, Book, Gift, Occasion, Question, Trails, WeekCount } from "./types";
@@ -170,7 +171,7 @@ export function toBook(week: string, raws: RawResults[], gaps: string[] = []): B
   const questions = raws.map(toQuestion).filter((q) => q.gifts.length > 0);
   // 모두가 같은 이름부터 말하는 질문을 앞에 둔다
   const [early, share] = [(q: Question) => firstBy(head(q)) / q.ais.length, (q: Question) => head(q).said.length / q.ais.length];
-  return { week, gaps, talk: readAll(raws, aiLabel), questions: questions.sort((a, b) => early(b) - early(a) || share(b) - share(a)) };
+  return { week, gaps, talk: readAll(raws, aiLabel), dose: readDose(raws, aiLabel), questions: questions.sort((a, b) => early(b) - early(a) || share(b) - share(a)) };
 }
 
 /** 맨 먼저 그 이름을 말한 AI 수 */

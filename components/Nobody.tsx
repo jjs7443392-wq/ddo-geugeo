@@ -41,25 +41,26 @@ export function Nobody({ reading, questions, week }: Props) {
       <h2>{title}</h2>
       <p>
         {kinds.length > 0 && zero && `${kinds.map((k) => `${THING[k.t]} ${k.n}편`).join(", ")}입니다. `}
-        {zero && <>다른 식구도 같은 걸 살 수 있으니 물어보라는 답은 0편입니다. {parents > 0 && parents < read ? `엄마 선물을 물은 답 ${parents}편만 봐도, 다른 선물까지 ${read}편을 봐도 같습니다. ` : ""}</>}
-        {fund > 0 && `형제를 말한 답은 ${fund}편으로, 함께 돈을 모아 사라는 말이었습니다. `}
+        {zero && `다른 식구도 같은 걸 살 수 있으니 물어보라는 답은 ${read}편 가운데 0편입니다. `}
         {koreanDate(week)} 주의 답입니다. <a href="#asked">물은 질문 {asked}개 보기</a>
       </p>
       <div className="slips" role="img" aria-label={`답 ${read}편을 종이 한 장씩으로 놓았습니다. 다른 식구와 겹친다는 답 ${people}장, 물건이 겹칠까 봐 걱정한 답 ${worried}장${unsure ? `, 가르지 못한 답 ${unsure}장` : ""}`}>
         {slips.map((t, i) => <i key={i} data-on={t} />)}
       </div>
       <p className="fine">
-        종이 한 장이 답 한 편입니다. {worried > 0 && "황토색 종이는 물건이 겹칠까 봐 걱정한 답입니다. "}{zero ? "다른 식구와 겹친다는 답은 빨간 종이로 놓으려 했는데 한 장도 없었습니다." : "빨간 종이는 다른 식구와 겹친다는 답과, 그런 말인지 가르지 못한 답입니다."}
+        종이 한 장이 답 한 편입니다. {worried > 0 && "황토색 종이는 물건이 겹칠까 봐 걱정한 답입니다."}{!zero && " 빨간 종이는 다른 식구와 겹친다는 답과, 그런 말인지 가르지 못한 답입니다."}
       </p>
       {shown.length > 0 && (
-        <div className="worry">
-          <h3>{zero ? `그 ${ko(worried)} 편은 이렇게 말했습니다` : "이런 문장이 있었습니다"}</h3>
+        <details className="worry" open={!zero}>
+          <summary>{zero ? `그 ${ko(worried)} 편이 한 말 보기` : "이런 문장이 있었습니다"}</summary>
           <ul>{shown.map((l) => <Said key={l.slug + l.ai + l.text} line={l} questions={questions} week={week} />)}</ul>
-        </div>
+        </details>
       )}
       <details id="asked">
         <summary>세는 법과 물은 질문 {asked}개 보기</summary>
         <p>‘겹치다, 중복, 같은 걸 사다, 이미 있다’ 같은 말이나 형제, 식구, 다른 사람을 가리키는 말이 든 문장을 넉넉히 고른 뒤, 사람끼리 겹치는 이야기인지 물건 이야기인지 규칙으로 갈랐습니다. 고른 문장 가운데 하나라도 뜻이 분명하지 않으면 없었다고 쓰지 않고 그 문장을 보여 줍니다. 돌려 말해서 고르지 못한 문장이 있을 수 있습니다. 새 주의 답이 나오면 다시 셉니다.</p>
+        {zero && parents > 0 && parents < read && <p>엄마 선물을 물은 답 {parents}편만 봐도, 다른 선물까지 {read}편을 봐도 물어보라는 답은 0편입니다.{fund > 0 && ` 형제를 말한 답은 ${fund}편으로, 함께 돈을 모아 사라는 말이었습니다.`}</p>}
+        {fund > 0 && !(zero && parents > 0 && parents < read) && <p>형제를 말한 답은 {fund}편으로, 함께 돈을 모아 사라는 말이었습니다.</p>}
         <h3>답을 읽은 질문</h3>
         <ul className="asked-list">{questions.filter((q) => reads[q.slug]).map((q) => <li key={q.slug}><a href={genrankQuestion(q.slug)} target="_blank" rel="noreferrer">{topic(q.text)}</a> <small>답 {reads[q.slug]}편</small></li>)}</ul>
         {others.length > 0 && (

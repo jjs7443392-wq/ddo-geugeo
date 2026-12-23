@@ -5,13 +5,14 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { keepPast, pastOf, place, put } from "@/lib/claim";
 import { alike } from "@/lib/find";
+import { boxesLine, isRed, usualLine } from "@/lib/hongsam";
 import { lastGift } from "@/lib/last";
 import { pack, sameGift, type Plan } from "@/lib/plan";
 import { copy, noteOf, send, SENT_SAY, type Sent } from "@/lib/send";
 import { saveMyName, savePlan } from "@/lib/store";
-import { COUNT, deal, gist, MOM, nextRound, opening, sizes, tell, WHO, type Hand, type Round } from "@/lib/story";
+import { ahead, COUNT, deal, gist, MOM, nextRound, opening, sizes, tell, WHO, type Hand, type Round } from "@/lib/story";
 import { shortLabel } from "@/lib/verdict";
-import { josa, koreanDate, names as list } from "@/lib/words";
+import { josa, koreanDate, names as list, wantPath, whole } from "@/lib/words";
 import { From } from "./From";
 import { LastYear } from "./LastYear";
 import { Note } from "./Note";
@@ -28,11 +29,11 @@ const MOMS = ["엄마", "부모님"];
 /** 단톡방에 아직 닿지 않았을 때 하는 말. 이 화면의 주소에는 목록이 없으므로 찜 목록을 열게 한다 */
 const NOT_YET: Partial<Record<Sent, string>> = { stopped: "찜은 해 두었습니다. 아래 글은 아직 단톡방에 보내지 않았습니다.", failed: "찜은 해 두었지만 보낼 글을 복사하지 못했습니다. 찜 목록을 열고 주소창의 주소를 길게 눌러 보내 주세요." };
 
-type Props = { rounds: Round[]; week: string; title: string; top: React.ReactNode };
+type Props = { rounds: Round[]; week: string; title: string; top: React.ReactNode; /** 정관장이 첫 추천인 주에만: 이번 주 답에 나온 한 상자의 포 수와 오늘 */ year?: { pack: number; now: string }; /** 고르기 전 벽에 거는 것 */ wall?: React.ReactNode; onCount?: (kids: number) => void };
 type Mine = { plan: Plan; hand: Hand; kept: boolean; sent: Sent | null };
 
 /** 첫 화면: 몇 남매인지 누르면 저마다 다른 AI에게 물어본 실제 첫 추천을 들고 와 엄마 장롱에 넣는다. 겹치면 그 자리에서 먼저 찜하고 단톡방에 알린다. */
-export function Story({ rounds, week, title, top }: Props) {
+export function Story({ rounds, week, title, top, year, wall, onCount }: Props) {
   const router = useRouter();
   const [step, setStep] = useState<Step>("ask");
   const [at, setAt] = useState(0);
@@ -47,6 +48,7 @@ export function Story({ rounds, week, title, top }: Props) {
   const n = hands.length;
 
   function go(count: number, next: number) {
+    onCount?.(count);
     setAt(next);
     setHands(deal(rounds[next]!, count));
     setLanded(0);
@@ -85,6 +87,8 @@ export function Story({ rounds, week, title, top }: Props) {
         };
       }, 620 + held.length * 90 + i * 380),
     );
+    // 느린 휴대폰에서 움직임이 끝나지 않아도 '묻고 오는 중'에 멈춰 있지 않게, 두 배쯤 기다린 뒤에는 바로 다 넣는다
+    timers.push(setTimeout(() => on && arrive(held.length), 3200 + held.length * 470));
     return () => {
       on = false;
       timers.forEach(clearTimeout);
@@ -143,6 +147,8 @@ export function Story({ rounds, week, title, top }: Props) {
   const told = mine?.sent === "sent" || mine?.sent === "copied";
   const says = step === "home" || step === "who" ? (repeat ? MOM.again : tale?.says) : step === "mine" && told ? MOM.mine : undefined;
   const gifts = [...new Set(hands.map((h) => h.gift))];
+  const reds = year ? hands.filter((h) => isRed(h.gift)).length : 0;
+  const top1 = rounds[0] && year ? ahead(rounds[0]) : null;
 
   return (
     <div className="room home" ref={room} data-step={step}>
@@ -153,7 +159,7 @@ export function Story({ rounds, week, title, top }: Props) {
         </h1>
         {step === "ask" && (
           <>
-            <p className="lead">{rounds[0] ? <>{opening(rounds[0])} <From slug={rounds[0].q} week={week} /></> : "형도 누나도 AI에게 물었다면 같은 이름을 먼저 들었을 수 있습니다."}</p>
+            <p className="lead">{rounds[0] && top1 && year ? <>{top1} {usualLine(year.pack)}</> : rounds[0] ? <>{opening(rounds[0])} <From slug={rounds[0].q} week={week} /></> : "형도 누나도 AI에게 물었다면 같은 이름을 먼저 들었을 수 있습니다."}</p>
             {sizes(rounds).length === 0 ? (
               <div className="ask">
                 <p>엄마 선물을 물은 이 주의 답을 아직 받지 못했습니다. <small>찜하고 단톡방에 알리는 일은 지금도 할 수 있습니다.</small></p>
@@ -161,7 +167,7 @@ export function Story({ rounds, week, title, top }: Props) {
               </div>
             ) : (
               <div className="ask" role="group" aria-labelledby="how-many">
-                <p id="how-many">우리 집은 몇 남매인가요? <small>누르면 {koreanDate(week)} 주에 AI가 실제로 권한 첫 선물을 하나씩 들고 옵니다.</small></p>
+                <p id="how-many">우리 집은 몇 남매인가요?</p>
                 <div className="picks">
                   {sizes(rounds).map((c) => (
                     <button type="button" key={c} onClick={() => go(c, 0)}>
@@ -170,12 +176,14 @@ export function Story({ rounds, week, title, top }: Props) {
                     </button>
                   ))}
                 </div>
+                <p className="fine">누르면 AI가 실제로 권한 첫 선물을 들고 옵니다. {top1 && rounds[0] && <From slug={rounds[0].q} week={week} />}</p>
               </div>
             )}
           </>
         )}
         {(step === "going" || step === "home") && tale && round && (
           <div className="told" data-wait={step === "going" || undefined}>
+            {step === "home" && year && reds > 1 && <p className="cups">{whole(boxesLine(reds, year.now, year.pack))} <a href="#year">1년이면 며칠인지 보기</a></p>}
             <p className="lead">{step === "going" ? <>{koreanDate(week)} 주에 저마다 다른 AI에게 “{round.text}”라고 물은 답입니다.</> : (seen?.lead ?? tale.lead)} <From slug={(step === "home" && seen?.q) || round.q} week={week} /></p>
             {step === "going" ? (
               <button type="button" className="main" disabled>{josa(COUNT[n]!, "이", "가")} 묻고 오는 중</button>
@@ -213,7 +221,7 @@ export function Story({ rounds, week, title, top }: Props) {
               ))}
             </div>
             <p className="links on-floor">
-              {gifts.length === 1 ? <Link href={wantLink(gifts[0]!)}>며느리, 사위처럼 다른 이름으로 찜하기</Link> : <><span className="line">며느리, 사위라면 이 가운데 무엇인가요?</span>{gifts.map((g) => <Link key={g} href={wantLink(g)} aria-label={`며느리나 사위 이름으로 ${g} 찜하기`}>{g}</Link>)}</>}
+              {gifts.length === 1 ? <Link href={wantPath(gifts[0]!)}>며느리, 사위처럼 다른 이름으로 찜하기</Link> : <><span className="line">며느리, 사위라면 이 가운데 무엇인가요?</span>{gifts.map((g) => <Link key={g} href={wantPath(g)} aria-label={`며느리나 사위 이름으로 ${g} 찜하기`}>{g}</Link>)}</>}
               <button type="button" className="link" onClick={() => setStep(mine ? "mine" : "home")}>돌아가기</button>
             </p>
           </div>
@@ -239,6 +247,7 @@ export function Story({ rounds, week, title, top }: Props) {
         boxes={step === "ask" ? [] : boxes}
         mood={step === "ask" || step === "going" || step === "mine" ? "smile" : repeat ? "blank" : tale!.mood}
         says={says}
+        wall={step === "ask" ? wall : undefined}
         alt={step === "ask" ? "비어 있는 엄마 장롱 옆에서 엄마 인형이 웃으며 기다립니다" : `${hands.map((h) => `${josa(h.who, "은", "는")} ${h.ai}에게 물어 ${josa(h.gift, "을", "를")}`).join(", ")} 들고 왔습니다${step === "mine" ? `. 장롱에는 ${mine?.hand.who} ${mine?.hand.gift} 상자만 있습니다` : last ? `. 장롱 맨 아래에는 작년에 드린 ${last.gift} 상자가 있습니다` : ""}`}
       >
         {step !== "ask" && (
@@ -261,5 +270,3 @@ export function Story({ rounds, week, title, top }: Props) {
     </div>
   );
 }
-
-const wantLink = (gift: string) => `/family#want=${encodeURIComponent(gift)}`;

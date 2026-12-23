@@ -3,7 +3,7 @@ import type { Gift, Question } from "@/lib/types";
 import { shortLabel, type Mood } from "@/lib/verdict";
 
 export type Box = { key: string; label: string; who?: string; color?: "red" | "teal" | "ochre" | "plum" | "blue" | "moss"; shake?: boolean; /** 자리만 잡고 아직 오지 않은 상자(away), 손에서 막 놓인 상자(put) */ how?: "away" | "put" };
-type Props = { boxes: Box[]; mood: Mood; person?: "mom" | "sis" | "son"; empty?: string; scene?: "cabinet" | "pots"; alt: string; later?: boolean; /** 엄마 말풍선 */ says?: string; children?: React.ReactNode };
+type Props = { boxes: Box[]; mood: Mood; person?: "mom" | "sis" | "son"; empty?: string; scene?: "cabinet" | "pots"; alt: string; later?: boolean; /** 엄마 말풍선 */ says?: string; /** 벽에 거는 것. 누를 수 있어 그림 밖에 둔다 */ wall?: React.ReactNode; children?: React.ReactNode };
 
 const PERSON = { mom: { w: 400, h: 563 }, sis: { w: 400, h: 736 }, son: { w: 400, h: 695 } };
 
@@ -18,11 +18,13 @@ export const boxesOf = (gift: Gift, q: Question): Box[] =>
     .map((s, i): Box => ({ key: s.ai, label: shortLabel(q.ais.find((a) => a.id === s.ai)?.label ?? "") + (i === ROOM - 1 && gift.said.length > ROOM ? ` 외 ${gift.said.length - ROOM}곳` : ""), color: alone(q, gift) ? "teal" : s.rank === 1 ? "red" : "ochre" }));
 
 /** 엄마 방(later: 오류 화면처럼 안 보일 수도 있는 그림은 미리 받지 않는다): 권한 AI(또는 찜한 식구) 수만큼 장롱에 상자가 떨어진다. children은 장롱 앞에 앉는 사람들 */
-export function Stage({ boxes, mood, person = "mom", empty, scene = "cabinet", alt, later, says, children }: Props) {
+export function Stage({ boxes, mood, person = "mom", empty, scene = "cabinet", alt, later, says, wall, children }: Props) {
   const p = PERSON[person];
   const style = (i: number) => ({ "--i": i, "--turn": `${[-0.6, 0.7, -0.4, 0.8, -0.7, 0.4][i % 6]}deg` }) as React.CSSProperties;
   return (
-    <div className={`stage in-${scene}`} role="img" aria-label={says ? `${alt}. 엄마가 “${says}”라고 말합니다` : alt} data-front={children ? true : undefined}>
+    <div className={`stage in-${scene}`} data-front={children ? true : undefined}>
+      {wall}
+      <div className="scene" role="img" aria-label={says ? `${alt}. 엄마가 “${says}”라고 말합니다` : alt}>
       {scene === "cabinet" ? (
         <div className="cabinet" data-full={boxes.length >= ROOM || undefined}>
           <img src="/clay/cabinet.webp" width={900} height={1140} alt="" {...(later ? { loading: "lazy" as const } : { fetchPriority: "high" as const })} />
@@ -51,6 +53,7 @@ export function Stage({ boxes, mood, person = "mom", empty, scene = "cabinet", a
         {says && <b className="bubble" key={says}>{says}</b>}
       </div>
       {children}
+      </div>
     </div>
   );
 }

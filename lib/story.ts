@@ -14,7 +14,7 @@ export type Heard = { ai: string; gift: string; slug: string; why: string | null
 export type Round = { q: string; ask: string; text: string; asked: number; heard: Heard[]; next: Record<string, Next>; quiet: boolean };
 export type Hand = Heard & { who: string };
 
-export const COUNT: Record<number, string> = { 2: "둘", 3: "셋", 4: "넷" };
+export const COUNT: Record<number, string> = { 1: "한 사람", 2: "둘", 3: "셋", 4: "넷" };
 /** 식구 누가 봐도 같은 사람인 이름. 찜 목록에 그대로 적힌다 */
 export const WHO: Record<number, string[]> = { 2: ["첫째", "둘째"], 3: ["첫째", "둘째", "셋째"], 4: ["첫째", "둘째", "셋째", "막내"] };
 
@@ -66,12 +66,25 @@ export function gist({ asked, heard }: Round): { line: string; label: string | n
   return brand ? { line: `이름은 달라도 ${ko(brand.at.length)} 곳이 ${brand.name}`, label: brand.name } : { line: `${josa(who, "이", "가")} 다\u00a0다릅니다`, label: null };
 }
 
-/** 첫 화면에서 맨 먼저 하는 말. 형도 누나도 들었을 수 있다는 말까지 */
-export function opening({ ask, asked, heard }: Round): string {
+/** 상자에 이름이 적힌 줄에서 쓰는 더 짧은 말: "여섯 곳 모두" */
+export function brief({ heard }: Round): string {
+  const [n, most] = [ko(heard.length), Math.max(...heard.map((h) => heard.filter((o) => o.slug === h.slug).length))];
+  if (most > 1) return most === heard.length ? `${n} 곳 모두` : `${n} 곳 가운데 ${ko(most)} 곳`;
+  const brand = sameBrand(heard.map((h) => h.gift));
+  return brand ? `이름은 달라도 ${ko(brand.at.length)}\u00a0곳` : `${n} 곳이 다\u00a0다름`;
+}
+
+/** "AI 여섯 곳이 모두 정관장부터 권합니다." 같은 이름을 맨 먼저 권한 곳이 둘이 안 되면 없음 */
+export function ahead({ asked, heard }: Round): string | null {
   const [same = []] = heard.map((h) => heard.filter((o) => o.slug === h.slug)).sort((a, b) => b.length - a.length);
-  if (same.length < 2) return `${josa(ask, "을", "를")} 물으면 AI마다 맨 먼저 권하는 게 다릅니다. 그래도 말해 두지 않으면 겹칠 수 있습니다.`;
-  const how = same.length === asked ? `AI ${ko(asked)} 곳이 모두` : `AI ${ko(asked)} 곳 가운데 ${ko(same.length)} 곳이`;
-  return `${josa(ask, "을", "를")} 물으면 ${how} ${same[0]!.gift}부터 권합니다. 형도 누나도 물었다면 같은 이름을 들었을 수 있습니다.`;
+  return same.length < 2 ? null : `${same.length === asked ? `AI ${ko(asked)} 곳이 모두` : `AI ${ko(asked)} 곳 가운데 ${ko(same.length)} 곳이`} ${same[0]!.gift}부터 권합니다.`;
+}
+
+/** 첫 화면에서 맨 먼저 하는 말. 형도 누나도 들었을 수 있다는 말까지 */
+export function opening(round: Round): string {
+  const [ask, how] = [round.ask, ahead(round)];
+  if (!how) return `${josa(ask, "을", "를")} 물으면 AI마다 맨 먼저 권하는 게 다릅니다. 그래도 말해 두지 않으면 겹칠 수 있습니다.`;
+  return `${josa(ask, "을", "를")} 물으면 ${how} 형도 누나도 물었다면 같은 이름을 들었을 수 있습니다.`;
 }
 
 /** 엄마가 장롱을 보고 하는 말. all: 모두 같음, some: 몇이 같음, none: 다 다름, mine: 찜해서 알림, again: 작년에 드린 것과 같음. 말풍선이 좁아 붙여 읽을 말은 붙여 둔다 */

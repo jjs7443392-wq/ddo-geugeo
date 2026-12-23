@@ -29,9 +29,10 @@ export function MyList() {
   return <Link href={linkOf(near.plan)}>{[planTitle(near.plan), near.left !== null ? dday(near.left) : near.count ? `${near.count}개 찜함` : ""].filter(Boolean).join(" ")}</Link>;
 }
 
-/** 장롱 바로 아래 한 줄: 처음이면 다음에 또 열 까닭, 적어 둔 목록이 있으면 이어서 할 것 */
-export function Again() {
+/** 장롱 아래 한 줄: 적어 둔 목록이 있으면 이어서 할 것, 처음이면 다음에 또 열 까닭. born: 바로 위 달력에 생신 적는 곳이 있어, 처음이면 아무것도 두지 않는다 */
+export function Again({ born }: { born: boolean }) {
   const mine = useMine();
+  if (born && mine.length === 0) return null;
   return (
     <aside className="again-line">
       {mine.length === 0 ? (

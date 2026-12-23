@@ -26,27 +26,32 @@ export const SENT_SAY: Record<Sent, string> = {
 };
 
 /** 휴대폰의 보내기 창을 띄우고, 없으면 복사한다. 누른 그 자리에서 불러야 창이 뜬다. */
-export async function send(plan: Plan, next: Next | null, week: string): Promise<Sent> {
-  const text = noteOf(plan, next, week);
-  const url = urlOf(plan);
+export async function sendText(text: string, url: string): Promise<Sent> {
   if (navigator.share) {
     try {
       await navigator.share({ text, url });
-      markSent(plan.id);
       return "sent";
     } catch (error) {
       if ((error as Error).name === "AbortError") return "stopped";
     }
   }
-  return copy(plan, next, week);
+  return copyText(text, url);
 }
 /** 보내기 창 없이 글과 주소를 복사만 한다 */
-export async function copy(plan: Plan, next: Next | null, week: string): Promise<Sent> {
+export async function copyText(text: string, url: string): Promise<Sent> {
   try {
-    await navigator.clipboard.writeText(`${noteOf(plan, next, week)}\n${urlOf(plan)}`);
-    markSent(plan.id);
+    await navigator.clipboard.writeText(`${text}\n${url}`);
     return "copied";
   } catch {
     return "failed";
   }
 }
+
+/** 찜 목록을 보낸다. 닿았으면 보낸 목록으로 적어 둔다 */
+const tell = (how: typeof sendText) => async (plan: Plan, next: Next | null, week: string): Promise<Sent> => {
+  const sent = await how(noteOf(plan, next, week), urlOf(plan));
+  if (sent === "sent" || sent === "copied") markSent(plan.id);
+  return sent;
+};
+export const send = tell(sendText);
+export const copy = tell(copyText);

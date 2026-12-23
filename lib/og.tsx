@@ -58,3 +58,34 @@ export async function roomImage({ title, lead, boxes, scene = "cabinet", face = 
     { ...OG_SIZE, fonts: [{ name: "Gmarket", data: font, weight: 700, style: "normal" }] },
   );
 }
+
+/**
+ * 단톡방에 보낸 홍삼 달력의 그림. 생신은 서버로 오지 않아 며칠인지는 적지 않고, 생신이 언제든 맞는 포 수만 적는다.
+ * 종이에 한 줄이 한 상자, 한 칸이 한 포다. one: 한 사람만 사는 달력이면 초록 칸 앞에서 엄마가 웃는다.
+ */
+export async function calendarImage({ title, lead, boxes, pack, says, one }: { title: string; lead: string; boxes: number; pack: number; says: string; one?: boolean }) {
+  const [font, rail, person] = await Promise.all([asset("gmarket-sans-bold.ttf"), picture("rail"), picture(one ? "mom-smile" : "mom-blank")]);
+  const [w, h] = [400, 352];
+  const [x, y] = [w / pack, h / boxes];
+  const sticks = Array.from({ length: boxes }, (_, r) => Array.from({ length: pack }, (_, c) => `M${(c * x + x * 0.09).toFixed(2)} ${(r * y + 1.5).toFixed(2)}h${(x * 0.82).toFixed(2)}v${(y - 5).toFixed(2)}h-${(x * 0.82).toFixed(2)}z`).join("")).join("");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><path d="${sticks}" fill="${one ? "#19574f" : "#c4231f"}"/></svg>`;
+  return new ImageResponse(
+    <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", background: "#cdd8b8", color: "#34180f", fontFamily: "Gmarket" }}>
+      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 110, background: "#d9b373", borderTop: "14px solid #b98d4c", display: "flex" }} />
+      <div style={{ position: "absolute", left: 64, top: 56, width: 500, display: "flex", flexDirection: "column" }}>
+        <div style={{ fontSize: 40, color: "#c4231f", letterSpacing: -2 }}>또 그거</div>
+        <div style={{ fontSize: 76, lineHeight: 1.2, marginTop: 34, letterSpacing: -3, wordBreak: "keep-all" }}>{fit(title)}</div>
+        <div style={{ width: 470, fontSize: 28, lineHeight: 1.45, marginTop: 24, wordBreak: "keep-all" }}>{fit(lead)}</div>
+      </div>
+      <div style={{ position: "absolute", left: 580, top: 72, width: 450, height: 440, display: "flex", background: "#fffdf3", borderRadius: 8, boxShadow: "0 12px 14px rgba(60, 30, 10, .24)" }} />
+      <img src={rail} width={470} height={64} style={{ position: "absolute", left: 570, top: 36 }} />
+      <img src={`data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`} width={w} height={h} style={{ position: "absolute", left: 605, top: 128 }} />
+      <img src={person} width={244} height={343} style={{ position: "absolute", right: 14, bottom: 18 }} />
+      <div style={{ position: "absolute", right: 34, top: 138, display: "flex", padding: "18px 28px 14px", borderRadius: 32, background: "#fffdf3", fontSize: 44, letterSpacing: -2, boxShadow: "0 6px 10px rgba(60, 30, 10, .34)" }}>
+        {says}
+        <div style={{ position: "absolute", right: 80, bottom: -13, width: 28, height: 28, background: "#fffdf3", transform: "rotate(45deg)", display: "flex" }} />
+      </div>
+    </div>,
+    { ...OG_SIZE, fonts: [{ name: "Gmarket", data: font, weight: 700, style: "normal" }] },
+  );
+}
