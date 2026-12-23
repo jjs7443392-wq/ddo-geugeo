@@ -126,7 +126,7 @@ h1:focus { outline: none; }
 /* 장판은 장롱 발치에서 시작해 방 끝까지 */
 .home .stage::before { content: ""; position: absolute; z-index: -1; inset: auto -100vw -60rem; top: calc(100% - 4.75rem); background: var(--floor); border-top: .55rem solid var(--skirt); }
 .home .stage[data-front]::before { top: calc(100% - 9.6rem); }
-.ask { display: grid; gap: .5rem; }
+.ask { order: 1; z-index: 1; display: grid; gap: .5rem; padding: .3rem 0 1.5rem; }
 .ask > p { font-weight: 700; font-size: 1.1875rem; line-height: 1.4; }
 .ask > .fine { font-weight: 500; font-size: .9375rem; }
 .ask small { display: block; font-weight: 500; }
@@ -170,6 +170,11 @@ p.last .link::after { content: ""; position: absolute; inset: -.7rem -.4rem; }
 .home .box { animation: none; }
 .home .box[data-how=away] { visibility: hidden; }
 .home .box[data-how=put] { animation: settle .22s ease-out; }
+/* 처음 열면 AI마다 권한 상자가 하나씩 떨어지고, 다 쌓이면 엄마가 말한다. 떨어지기 전 상자가 제목을 가리지 않게 장롱 안에서만 보인다 */
+.home[data-step=ask] .inside { overflow: hidden; }
+.home[data-step=ask] .box { animation: drop .46s cubic-bezier(.45, 0, .7, 1) calc(var(--i) * 110ms + .15s) backwards; }
+.home[data-step=ask] .cabinet[data-full] { animation-delay: 1.1s; }
+.home[data-step=ask] .bubble { animation-delay: 1.35s; }
 .home[data-step=mine] .box { animation: drop .46s cubic-bezier(.45, 0, .7, 1) backwards; }
 @keyframes settle { 0% { transform: rotate(var(--turn)) translateY(-6%); } 60% { transform: rotate(var(--turn)) scaleY(.92); } }
 .kids { --one: 6.4rem; position: absolute; z-index: 1; inset: auto 0 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, var(--one))); justify-content: center; }
@@ -285,15 +290,6 @@ p.last .link::after { content: ""; position: absolute; inset: -.7rem -.4rem; }
 .why details p { padding: .45rem 0; }
 .why q { display: block; font-weight: 600; }
 .cups { font-weight: 700; }
-
-/* 고르기 전, 방에 걸린 작은 달력 */
-.home[data-step=ask] .stage { padding-top: 1.7rem; }
-.mini-year { position: absolute; z-index: 1; right: 1%; top: -.35rem; width: 33%; text-align: center; text-decoration: none; }
-.mini-year > span { display: block; padding: .4rem .4rem .5rem; margin-top: -.1rem; background: #fffdf3; border-top: .4rem solid #6b2f17; border-radius: .15rem; box-shadow: 0 .3rem .3rem rgb(60 30 10 / .3); }
-.mini-year small { display: block; line-height: 1.1; font-size: .8125rem; font-weight: 700; color: var(--lacquer); }
-.mini-year b { display: block; font: 700 1.5rem/1.15 var(--display); letter-spacing: -.05em; color: var(--red); }
-.mini-year span span { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; margin-top: .2rem; }
-.mini-year i { height: .55rem; border-radius: 2px; background: linear-gradient(90deg, var(--red) calc(var(--full) * 100%), #e4dcc0 0); }
 
 /* 지금 몇 포 남았을까: 열어 둔 상자에 남은 스틱. 한 칸이 한 상자, 한 줄이 한 포다 */
 .left { padding: calc(var(--gap) * .8) var(--side) calc(var(--gap) * .4); display: grid; gap: 1rem; background: var(--wall); }
@@ -499,9 +495,7 @@ details summary::-webkit-details-marker { display: none; }
   .swap { --high: 5.6rem; font-size: 1.75rem; }
   .year .on-floor { align-self: start; margin: 0; padding: 10.6rem 0 8rem; background: none; border: 0; gap: 1rem; }
   .left { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); column-gap: 3rem; }
-  .home[data-step=ask] .stage { padding-top: 0; }
-  .mini-year { right: 6%; top: -4.5rem; width: 26%; }
-  .mini-year b { font-size: 2rem; }
+  .home .ask { padding: 0; }
   .full .stage { align-self: end; }
   .top { grid-column: 1 / -1; min-height: 5rem; }
   .hero { align-self: center; padding: 0 0 8.5rem; gap: 1.1rem; }

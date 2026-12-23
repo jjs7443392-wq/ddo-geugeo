@@ -158,7 +158,7 @@ export function giftLine(s: Setup, times: number): string {
   return other ? `홍삼은 ${red}개, 나머지 ${other}개는 다른\u00a0선물` : `선물 ${all}개가 모두 홍삼`;
 }
 /** 고르기 전 첫 화면에서 하는 말. 생신이 언제든 맞도록 드시는 날이 아니라 며칠 치인지로 말한다 */
-export const usualLine = (pack: number) => `${josa(COUNT[START.kids]!, "이", "가")} 명절과 생신, 어버이날마다 한 상자씩이면 1년에\u00a0${START.kids * ORDER.length * pack}일 치입니다.`;
+export const usualLine = (pack: number) => `남매 ${josa(COUNT[START.kids]!, "이", "가")} 명절과 생신, 어버이날마다 한 상자씩이면 1년에\u00a0${START.kids * ORDER.length * pack}일\u00a0치입니다.`;
 /** 설은 해마다 날이 달라 1년 안에 두 번 올 수 있다: "2028년 설은 1월 27일이라 1년이 차기 전에 옵니다. 그때도 한 상자씩이면 5일도 채워집니다." */
 export const soonerLine = (y: Year) => y.sooner && `${y.sooner.date.slice(0, 4)}년 ${josa(DAY_NAME[y.sooner.day], "은", "는")} ${koreanDate(y.sooner.date)}이라 1년이 차기 전에 옵니다. 그때도 한 상자씩이면 ${y.off}일도 채워집니다.`;
 

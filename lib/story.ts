@@ -90,6 +90,18 @@ export function opening(round: Round): string {
 /** 엄마가 장롱을 보고 하는 말. all: 모두 같음, some: 몇이 같음, none: 다 다름, mine: 찜해서 알림, again: 작년에 드린 것과 같음. 말풍선이 좁아 붙여 읽을 말은 붙여 둔다 */
 export const MOM = { all: "또\u00a0그거니?", some: "이건\u00a0아까 받았는데", none: "어머, 다\u00a0다르네", mine: "올해는 하나만\u00a0오겠네", again: "작년에도 받았는데" } as const;
 
+/** 누르기 전의 장롱: AI마다 맨 먼저 권한 이름을 상자 하나씩 그대로 쌓는다. same: 여럿이 같은 이름이거나 같은 브랜드인 상자 */
+export function piled({ heard }: Round): { boxes: { ai: string; label: string; same: boolean }[]; mood: Mood; says: string } {
+  const count = (h: Heard) => heard.filter((o) => o.slug === h.slug).length;
+  const brand = heard.some((h) => count(h) > 1) ? null : sameBrand(heard.map((h) => h.gift));
+  const boxes = heard.map((h, i) => {
+    const same = brand ? brand.at.includes(i) : count(h) > 1;
+    return { ai: h.ai, label: brand && same ? brand.name : h.gift, same };
+  });
+  const most = Math.max(brand?.at.length ?? 0, ...heard.map(count));
+  return { boxes, mood: most === heard.length ? "blank" : most > 1 ? "side" : "smile", says: most === heard.length ? MOM.all : most > 1 ? MOM.some : MOM.none };
+}
+
 /** 찜한 목록을 보고 하는 말. 하나뿐이면 말하지 않는다 */
 export function momSays(gifts: string[]): string | undefined {
   if (gifts.length < 2) return;

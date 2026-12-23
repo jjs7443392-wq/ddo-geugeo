@@ -13,7 +13,7 @@ import { sameBrand } from "@/lib/same";
 import { noteOf, send } from "@/lib/send";
 import { toBook } from "@/lib/shape";
 import { savedPlans, savePlan } from "@/lib/store";
-import { brief, deal, gist, MOM as MOMS, momSays, nextRound, opening, roundsOf, sizes, tell, WHO, type Round } from "@/lib/story";
+import { brief, deal, gist, MOM as MOMS, momSays, nextRound, opening, piled, roundsOf, sizes, tell, WHO, type Round } from "@/lib/story";
 import type { Book } from "@/lib/types";
 import { bulk, WEEK } from "./fixture.mjs";
 
@@ -75,6 +75,16 @@ describe("남매가 AI에게 물어 온 선물", () => {
     expect(tell(deal(wine, 4, () => 0), wine).says).toBe(MOMS.none);
     expect([momSays(["정관장", "정관장 홍삼정"]), momSays(["정관장", "정관장", "꽃"]), momSays(["꽃", "차"]), momSays(["꽃"])]).toEqual([MOMS.all, MOMS.some, MOMS.none, undefined]);
     expect(Object.values(MOMS).map((s) => s.replace(/\u00a0/g, " "))).toEqual(["또 그거니?", "이건 아까 받았는데", "어머, 다 다르네", "올해는 하나만 오겠네", "작년에도 받았는데"]);
+  });
+  test("누르기 전 장롱에는 AI마다 맨 먼저 권한 이름이 하나씩 쌓이고, 겹친 것만 같다고 한다", () => {
+    const all = piled(mom);
+    expect(all.boxes.map((b) => [b.ai, b.label, b.same])).toEqual(mom.heard.map((x) => [x.ai, x.gift, true]));
+    expect([all.mood, all.says]).toEqual(["blank", MOMS.all]);
+    const of = (...gifts: string[]) => piled({ ...mom, heard: gifts.map((gift, i) => ({ ai: String(i), gift, slug: gift, why: null })) });
+    expect(of("꽃", "차", "꽃")).toMatchObject({ boxes: [{ same: true }, { label: "차", same: false }, { same: true }], mood: "side", says: MOMS.some });
+    expect(of("꽃", "차", "떡")).toMatchObject({ boxes: [{ same: false }, { same: false }, { same: false }], mood: "smile", says: MOMS.none });
+    // 이름은 달라도 브랜드가 같으면 그 브랜드를 적는다
+    expect(of("삼성 갤럭시 A37", "LG 폴더 2", "갤럭시 A18 LTE").boxes).toEqual([{ ai: "0", label: "갤럭시", same: true }, { ai: "1", label: "LG 폴더 2", same: false }, { ai: "2", label: "갤럭시", same: true }]);
   });
   test("한 줄 요약은 몇 곳이 무엇부터인지, 첫 추천을 모르는 AI가 있으면 아는 수로 말한다", () => {
     const of = (asked: number, ...gifts: string[]): Round => ({ q: "", ask: "와인", text: "", asked, heard: gifts.map((gift, i) => ({ ai: String(i), gift, slug: gift, why: null })), next: {}, quiet: true });
@@ -187,7 +197,7 @@ describe("비었거나 늦거나 못 받았을 때", () => {
   });
   test("다 받은 주의 첫 화면: AI가 맨 먼저 권한 이름과 잰 주, 남매 수 단추가 나오고 0편은 아래 근거에만 있다", async () => {
     const got = await home();
-    expect(got).toMatch(/AI 여섯 곳이 모두 홍삼나라부터 권합니다.*GenRank\.com 12월 20일 주.*몇 남매인가요\?.*둘.*셋.*넷.*AI가 실제로 권한 첫 선물/);
+    expect(got).toMatch(/AI 여섯 곳이 모두 홍삼나라부터 권합니다.*GenRank\.com 12월 20일 주.*몇 남매인가요\?.*둘.*셋.*넷.*(홍삼나라 ){6}또 그거니\?/);
     expect(got.indexOf("0편")).toBeGreaterThan(got.indexOf("사려는 선물이 따로 있나요?"));
     expect(got).not.toContain("형제끼리 겹칠 걱정");
     expect(got).not.toContain("아직 받지 못");

@@ -64,8 +64,8 @@ describe("다음에 드리는 날부터 1년", () => {
     expect(momOnYear(y).says).toBe("닷새만 없네");
   });
   test("첫 화면의 말은 언제 셋이 무엇을 사면 며칠 치인지 조건까지 적는다", () => {
-    expect(usualLine(30).replace("\u00a0", " ")).toBe("셋이 명절과 생신, 어버이날마다 한 상자씩이면 1년에 360일 치입니다.");
-    expect(usualLine(50)).toContain("600일 치");
+    expect(usualLine(30).replaceAll("\u00a0", " ")).toBe("남매 셋이 명절과 생신, 어버이날마다 한 상자씩이면 1년에 360일 치입니다.");
+    expect(usualLine(50)).toContain("600일\u00a0치");
   });
   test("다음 설이 1년이 차기 전에 오면, 몇 년의 설인지와 그때도 드리면 빈 날이 채워진다고 알린다", () => {
     expect(of().sooner).toEqual({ day: "seol", date: "2028-01-27" });
@@ -296,9 +296,9 @@ describe("달력을 거는 주와 걸지 않는 주", () => {
     const html = renderToStaticMarkup(await Home());
     return { html, got: text(html) };
   };
-  test("정관장부터 권한 주: 두 문장 뒤에 바로 단추가 있고, 이야기 아래 첫 칸이 달력이다", async () => {
+  test("정관장부터 권한 주: 한 문장 뒤에 바로 단추가 있고, 이야기 아래 첫 칸이 달력이다", async () => {
     const { got } = await home(redWeek());
-    expect(got).toMatch(/찜하기 AI 여섯 곳이 모두 정관장부터 권합니다\. 셋이 명절과 생신, 어버이날마다 한 상자씩이면 1년에 360일 치입니다\. 우리 집은 몇 남매인가요\? 둘 셋 넷/);
+    expect(got).toMatch(/찜하기 AI 여섯 곳이 모두 정관장부터 권합니다\. GenRank\.com 12월 20일 주 우리 집은 몇 남매인가요\? 누르면 AI가 권한 첫 선물을 하나씩 들고 옵니다\. 둘 셋 넷 남매 셋이 명절과 생신, 어버이날마다 한 상자씩이면 1년에 360일 치입니다\. 달력으로 보기 (정관장 ){6}또 그거니\?/);
     expect(got).toMatch(/물은 답 6편이 모두 정관장이나 홍삼을 말했지만, 한 상자가 며칠 치인지 적은 답은 없었습니다.*GenRank\.com 12월 20일 주/);
     expect(got.indexOf("홍삼 한 상자씩이면")).toBeLessThan(got.indexOf("엄마 선물은 이렇게 겹칩니다"));
     expect(got).toContain("실제로 드신 날은 아닙니다");

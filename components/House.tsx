@@ -3,12 +3,12 @@
 import { useEffect, useState } from "react";
 import { today } from "@/lib/dates";
 import { packOf } from "@/lib/dose";
-import { START, yearOf, type Given, type Red, type Setup } from "@/lib/hongsam";
+import { START, type Given, type Red, type Setup } from "@/lib/hongsam";
 import { savedBirth, savedLeft, savedYear, saveYear } from "@/lib/store";
 import type { Round } from "@/lib/story";
 import { Left, LeftLine } from "./Left";
 import { Story } from "./Story";
-import { MiniYear, YearRoom } from "./YearRoom";
+import { YearRoom } from "./YearRoom";
 
 /** 달력에서 고른 것. 처음에는 셋, 네 번, 이번 주 답에 나온 가장 작은 상자로 두고, 이 휴대폰에 적어 둔 것이 있으면 그것으로 */
 export function useSetup(first: Setup, now: string) {
@@ -38,8 +38,6 @@ export function House({ rounds, week, title, top, red, now: built }: Props) {
 
   const head = <div className="tops">{top}<LeftLine given={given} now={now} /></div>;
   if (!red) return <Story rounds={rounds} week={week} title={title} top={head} />;
-  // 첫 화면의 말은 누구에게나 같게, 셋이 네 번 한 상자씩으로 센다
-  const usual = yearOf({ ...START, pack }, now);
   return (
     <>
       <Story
@@ -48,7 +46,6 @@ export function House({ rounds, week, title, top, red, now: built }: Props) {
         title={title}
         top={head}
         year={{ pack, now }}
-        wall={usual && <MiniYear year={usual} />}
         onCount={(kids) => change({ kids, one: false })}
       />
       <YearRoom setup={setup} onChange={change} now={now} red={red} week={week} />

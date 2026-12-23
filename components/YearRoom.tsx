@@ -160,20 +160,6 @@ function Box({ cell, at, from }: { cell: Cell; at: number; from?: number }) {
   return <i data-on={!cell.in ? "no" : cell.gifts.length ? "gift" : cell.on ? "red" : undefined} style={from || cell.in ? style : undefined} />;
 }
 
-/** 벽에 걸린 작은 달력. 누르면 큰 달력으로 간다 */
-export function MiniYear({ year }: { year: Year }) {
-  return (
-    <a className="mini-year" href="#year" aria-label={`엄마의 홍삼 달력 보기. ${yearLine(year)}`}>
-      <Nail />
-      <span>
-        <small>1년에</small>
-        <b>{year.on}일</b>
-        <span aria-hidden="true">{monthsOf(year).slice(0, 12).map((m) => <i key={m.key} style={{ "--full": m.on / m.cells.length } as React.CSSProperties} />)}</span>
-      </span>
-    </a>
-  );
-}
-
 function Row({ label, list, now, name, onPick }: { label: string; list: number[]; now: number; name: (n: number) => string; onPick: (n: number) => void }) {
   return (
     <div className="line" role="group" aria-label={label}>
