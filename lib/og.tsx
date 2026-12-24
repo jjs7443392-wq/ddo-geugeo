@@ -10,15 +10,15 @@ const asset = (name: string) => readFile(join(process.cwd(), "assets", name));
 const picture = async (name: string) => `data:image/png;base64,${(await asset(`${name}.png`)).toString("base64")}`;
 
 type Box = { label: string; color?: string };
-type Props = { title: string; lead: string; boxes: Box[]; scene?: "cabinet" | "pots"; face?: "blank" | "side" | "smile"; week?: string; /** 엄마 말풍선 */ says?: string };
+type Props = { title: string; lead: string; boxes: Box[]; scene?: "cabinet" | "pots"; face?: "blank" | "side" | "smile"; week?: string; /** 엄마 말풍선 */ says?: string; /** 겹친 상자에 걸려 문이 안 닫힌 장롱. 이름을 문 사이로 옮겨 적는다 */ stuck?: boolean };
 
 /** 제목 글꼴에 없는 글자(è 같은)는 기본 글자로 바꾸고, 이름인 "또 그거"는 줄 끝에서 갈라지지 않게 붙인다 */
 const fit = (text: string) => bare(text).replaceAll("또 그거", "또\u00a0그거");
 
 /** 단톡방에 주소를 붙였을 때 보이는 그림. 화면과 같은 장롱에 같은 상자를 쌓는다. */
-export async function roomImage({ title, lead, boxes, scene = "cabinet", face = "blank", week, says }: Props) {
+export async function roomImage({ title, lead, boxes, scene = "cabinet", face = "blank", week, says, stuck }: Props) {
   const pots = scene === "pots";
-  const [font, cabinet, red, ochre, teal, pot, person] = await Promise.all([asset("gmarket-sans-bold.ttf"), picture("cabinet"), picture("box-red"), picture("box-ochre"), picture("box-teal"), picture("pot"), picture(pots ? "son-blank" : `mom-${face}`)]);
+  const [font, cabinet, red, ochre, teal, pot, person, doors] = await Promise.all([asset("gmarket-sans-bold.ttf"), picture(stuck ? "closet" : "cabinet"), picture("box-red"), picture("box-ochre"), picture("box-teal"), picture("pot"), picture(pots ? "son-blank" : `mom-${face}`), stuck ? picture("doors-stuck") : null]);
   const boxOf: Record<string, string> = { ochre, teal };
   return new ImageResponse(
     <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", background: "#cdd8b8", color: "#34180f", fontFamily: "Gmarket" }}>
@@ -41,9 +41,10 @@ export async function roomImage({ title, lead, boxes, scene = "cabinet", face = 
               {boxes.slice(0, 6).map((b, i) => (
                 <div key={i} style={{ position: "absolute", left: 91, bottom: 76 + i * 68.5, display: "flex", width: 248, height: 79 }}>
                   <img src={boxOf[b.color ?? ""] ?? red} width={248} height={79} />
-                  <div style={{ position: "absolute", left: 16, top: 30, color: "#fff", fontSize: 24, width: 176, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis", display: "block" }}>{b.label}</div>
+                  <div style={{ position: "absolute", left: stuck ? 56 : 16, top: 30, color: "#fff", fontSize: 24, width: stuck ? 156 : 176, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis", display: "block" }}>{b.label}</div>
                 </div>
               ))}
+              {doors && <img src={doors} width={516} height={545} style={{ position: "absolute", left: -43, top: 0 }} />}
             </div>
           )}
       {week && <div style={{ position: "absolute", left: 64, bottom: 40, display: "flex", fontSize: 24 }}>{`출처: GenRank.com, ${week.slice(0, 4)}년 ${koreanDate(week)} 주`}</div>}

@@ -22,10 +22,15 @@ export function weekOf(q: Question, week: string): Week | null {
 export type Tally = { weeks: number; all: number; hit: number };
 export const tally = (list: Week[]): Tally => ({ weeks: list.length, all: list.reduce((n, w) => n + w.all, 0), hit: list.reduce((n, w) => n + w.hit, 0) });
 
-/** "아홉 주 동안 251번 가운데 233번 안 닫혔습니다" */
+/** 열에 몇인지. "열에 아홉은", 모두면 "모두". 다섯이 안 되면 자주 겹친다고 말하지 않으려고 없는 것으로 친다 */
+export function tenth(t: Pick<Tally, "all" | "hit">): string | null {
+  const n = Math.min(9, Math.round((t.hit / t.all) * 10));
+  return !t.all || n < 5 ? null : t.hit === t.all ? "모두" : `열에\u00a0${ko(n)}`;
+}
+/** "지난 아홉 주, 열에 아홉은 문이 안 닫힙니다" */
 export function weeksLine(list: Week[]): string {
   const { weeks, all, hit } = tally(list);
-  return hit === all ? `${ko(weeks)} 주 내내 문이 안\u00a0닫혔습니다` : hit ? `${ko(weeks)} 주 동안 ${all}번 가운데 ${hit}번 안\u00a0닫혔습니다` : `${ko(weeks)} 주 내내 문이 닫혔습니다`;
+  return hit === all ? `${ko(weeks)} 주 내내 문이 안\u00a0닫혔습니다` : hit ? `지난 ${ko(weeks)} 주, ${tenth({ all, hit }) ?? `${all}가지 가운데 ${hit}가지`}${tenth({ all, hit }) ? "은" : "는"} 문이 안\u00a0닫힙니다` : `${ko(weeks)} 주 내내 문이 닫혔습니다`;
 }
 /** 장롱 하나에 붙는 말. 아래 접는 칸에도 그대로 적는다 */
-export const weekLine = (w: Week) => `${koreanDate(w.week)} 주: AI ${ko(w.known)} 곳 가운데 ${ko(w.same)} 곳이 ${josa(w.top, "을", "를")} 맨 먼저 권했고, ${w.all}번 가운데 ${w.hit}번 문이 안 닫힙니다`;
+export const weekLine = (w: Week) => `${koreanDate(w.week)} 주: AI ${ko(w.known)} 곳 가운데 ${ko(w.same)} 곳이 ${josa(w.top, "을", "를")} 맨 먼저 권해, 셋이 묻는 ${w.all}가지 가운데 ${w.hit}가지에서 문이 안 닫힙니다`;

@@ -31,5 +31,5 @@ export function pullable(boxes: Piled[], gone: string[], keys: string[]): string
 /** 질문과 선물 화면의 문. over(맨 먼저 권한 것이 겹친 AI 수)가 둘 이상이면 걸리고, 잘 안 겹치는 선물이면 안을 보여 준 뒤 닫힌다. 셀 수 없거나 겹칠 수도 있으면 열어 둔다 */
 export const doorBy = (over: number, mood: Mood) => (over > 1 ? { at: "stuck" as const, over } : mood === "smile" ? { at: "shut" as const, wait: 1600 } : undefined);
 
-/** 걸린 문이 멈추는 각도. 겹친 상자가 하나 줄 때마다 조금씩 더 닫힌다 */
-export const restOf = (over: number) => Math.min(67, 55 + over * 2);
+/** 걸린 문이 멈추는 각도. 겹친 상자가 하나 줄 때마다 더 닫힌다. named: 상자에 사람 이름까지 적혀 있으면 글자가 문에 가리지 않게 조금만 닫는다 */
+export const restOf = (over: number, named = true) => Math.min(67, named ? 55 + over * 2 : 43 + over * 4);

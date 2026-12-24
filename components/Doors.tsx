@@ -6,7 +6,7 @@ import { restOf } from "@/lib/door";
 /** open: 열려 있음, stuck: 겹친 상자에 걸려 안 닫힘, shut: 닫힘 */
 export type DoorAt = "open" | "stuck" | "shut";
 /** over: 겹친 상자 수. 많을수록 문이 덜 닫힌다. tries: 닫아 본 횟수로, 바뀔 때마다 다시 튕긴다. wait: 닫히기 전에 상자 이름을 읽을 틈(밀리초). load: 든 상자 수. 늘면 문을 다시 열어 넣는 것을 보여 준다. onPush: 손으로 밀거나 눌러 닫을 때 */
-export type Door = { at: DoorAt; over?: number; tries?: number; wait?: number; load?: number; onPush?: () => void };
+export type Door = { at: DoorAt; over?: number; tries?: number; wait?: number; load?: number; /** 상자에 짧은 이름만 있어 문을 더 닫아도 되는지 */ bare?: boolean; onPush?: () => void };
 
 const OPEN = 101;
 
@@ -14,7 +14,7 @@ const OPEN = 101;
  * 엄마 장롱의 문 두 짝. 상자가 겹치면 상자에 걸려 튕기고, 겹치지 않으면 닫힌다.
  * 장롱을 옆으로 밀면 손을 따라 닫히고, 누르기만 해도 된다. 닫힌 문은 누르면 다시 열려 안을 볼 수 있다.
  */
-export function Doors({ at, over = 0, tries = 0, wait = 0, load = 0, onPush }: Door) {
+export function Doors({ at, over = 0, tries = 0, wait = 0, load = 0, bare = false, onPush }: Door) {
   const box = useRef<HTMLDivElement>(null);
   const from = useRef<{ x: number; id: number; moved: boolean } | null>(null);
   /** 닫힌 문을 눌러 열어 본 것. null: 아직 누른 적 없음 */
@@ -34,7 +34,7 @@ export function Doors({ at, over = 0, tries = 0, wait = 0, load = 0, onPush }: D
     const t = setTimeout(() => setUp(true), more ? 420 : 40);
     return () => clearTimeout(t);
   }, [load]);
-  const rest = restOf(over);
+  const rest = restOf(over, !bare);
   const now: DoorAt = !up || (at === "shut" && peek) ? "open" : at;
 
   /** 손을 따라 움직이는 동안의 각도. 상자에 걸리는 자리부터는 거의 밀리지 않는다 */

@@ -85,7 +85,7 @@ export function opening(round: Round): string {
 }
 
 /** 엄마가 장롱을 보고 하는 말. door: 문을 닫아 보기 전, all: 모두 같음, some: 몇이 같음, none: 다 다름, mine: 찜해서 알림, again: 작년에 드린 것과 같음. 말풍선이 좁아 붙여 읽을 말은 붙여 둔다 */
-export const MOM = { door: "문 좀\u00a0닫아 줄래?", all: "또\u00a0그거니?", some: "이건\u00a0아까 받았는데", none: "어머, 다\u00a0다르네", mine: "올해는 하나만\u00a0오겠네", again: "작년에도 받았는데" } as const;
+export const MOM = { door: "문\u00a0좀 닫아\u00a0줄래?", all: "또\u00a0그거니?", some: "이건\u00a0아까 받았는데", none: "어머, 다\u00a0다르네", mine: "올해는 하나만 오겠네", again: "작년에도 받았는데" } as const;
 
 /** 누르기 전의 장롱: AI마다 맨 먼저 권한 이름을 상자 하나씩 그대로 쌓는다. same: 여럿이 같은 이름이거나 같은 브랜드인 상자 */
 export type Piled = { ai: string; label: string; same: boolean };

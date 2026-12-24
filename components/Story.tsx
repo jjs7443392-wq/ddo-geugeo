@@ -14,7 +14,7 @@ import { copy, noteOf, send, SENT_SAY, type Sent } from "@/lib/send";
 import { saveMyName, savePlan } from "@/lib/store";
 import { ahead, COUNT, deal, gist, MOM, nextRound, opening, piled, sizes, tell, WHO, type Hand, type Round } from "@/lib/story";
 import { shortLabel } from "@/lib/verdict";
-import { ENOUGH, tally, type Week } from "@/lib/weeks";
+import { ENOUGH, tally, tenth, type Week } from "@/lib/weeks";
 import { josa, ko, koreanDate, names as list, wantPath, whole } from "@/lib/words";
 import type { Door, DoorAt } from "./Doors";
 import { From } from "./From";
@@ -216,6 +216,7 @@ export function Story({ weeks = [], rounds, week, title, top, year, onCount }: P
   const after = mine && nextOf(mine.hand);
   const told = mine?.sent === "sent" || mine?.sent === "copied";
   const past = tally(weeks);
+  const often = weeks.length >= ENOUGH ? tenth(past) : null;
   const asking = step === "ask" && !!pile;
   const says = asking ? (door.at === "open" ? MOM.door : door.at === "stuck" ? pile.says : kept && stay.length === 1 ? MOM.mine : MOM.none) : pile ? pile.says : step === "home" || step === "who" ? (repeat ? MOM.again : tale?.says) : step === "mine" && told ? MOM.mine : undefined;
   const gifts = [...new Set(hands.map((h) => h.gift))];
@@ -227,7 +228,7 @@ export function Story({ weeks = [], rounds, week, title, top, year, onCount }: P
   // 문은 끝까지 같은 뜻이다. 겹치면 걸리고, 안 겹치면 상자 이름을 읽을 틈을 두고 닫힌다
   const same = (tale?.same.length ?? 0) + (again ? 1 : 0);
   const shutter: Door = asking
-    ? { at: door.at, over, tries: door.tries, onPush: push }
+    ? { at: door.at, over, tries: door.tries, bare: true, onPush: push }
     : step === "home" || step === "who" ? { at: same > 1 ? "stuck" : "shut", over: same, wait: READ } : step === "mine" ? { at: "shut", wait: READ, load: 1 } : { at: "open" };
   const picks = (
     <div className="picks one" role="group" aria-label="나는 몇째">
@@ -280,7 +281,7 @@ export function Story({ weeks = [], rounds, week, title, top, year, onCount }: P
                   </>
                 ) : door.at === "stuck" ? (
                   <>
-                    <p role="status">{past.hit && weeks.length >= ENOUGH ? <>형제 셋이 저마다 다른 AI에게 물었다면, 지난 {ko(past.weeks)} 주 답에서 <a href="#weeks">{past.all}번 가운데 {past.hit}번</a>은 둘 이상이 같은 선물입니다.</> : "형제가 저마다 AI에게 물어 그대로 사면 이렇게 됩니다."} <small>상자를 눌러 하나씩 빼도 됩니다.</small></p>
+                    <p role="status">{often ? <>형제 셋이 서로 다른 AI에게 물으면 <a href="#weeks">{often}{often !== "모두" && "은"}</a> 같은 브랜드가 겹칩니다. <small>지난 {ko(past.weeks)} 주의 답에서 {past.all}가지 가운데 {past.hit}가지입니다. 상자를 눌러 하나씩 빼도 됩니다.</small></> : <>형제가 저마다 AI에게 물어 그대로 사면 이렇게 됩니다. <small>상자를 눌러 하나씩 빼도 됩니다.</small></>}</p>
                     <button type="button" className="main" onClick={() => pull(spare(stay).map((b) => b.ai))}>{stay.length - spare(stay).length === 1 ? "하나만 남기기" : "겹친 상자 빼기"}</button>
                     <p className="links"><button type="button" className="link" onClick={() => back("count")}>우리 집 남매 수로 해 보기</button></p>
                   </>

@@ -91,9 +91,12 @@ describe("문이 걸리는 까닭", () => {
     expect(line(pile("차", "꽃", "차"), 3)).toBe("차가 두 상자라 안 닫힙니다");
   });
   test("겹친 상자가 적을수록 문이 더 닫힌다", () => {
-    const at = [2, 3, 4, 5, 6].map(restOf);
-    expect(at).toEqual([...at].sort((a, b) => a - b));
-    expect([at[0]! > 40, at.at(-1)! < 80]).toEqual([true, true]);
+    // 이름만 적힌 첫 화면의 상자는 눈에 띄게, 사람 이름까지 적힌 상자는 글자가 가리지 않게 조금만
+    for (const [named, least] of [[false, 4], [true, 2]] as const) {
+      const at = [2, 3, 4, 5, 6].map((n) => restOf(n, named));
+      expect(at.slice(1).every((v, i) => v - at[i]! >= least)).toBe(true);
+      expect([at[0]! > 40, at.at(-1)! < 80]).toEqual([true, true]);
+    }
   });
 });
 
@@ -112,8 +115,8 @@ describe("아홉 주의 장롱", () => {
   test("아홉 주를 더해 말하고, 한 번도 닫히지 않았거나 늘 닫혔으면 그렇게 말한다", () => {
     const list = [week({ all: 35, hit: 22 }), week(), week({ all: 56, hit: 56 })];
     expect(tally(list)).toEqual({ weeks: 3, all: 111, hit: 98 });
-    expect([flat(weeksLine(list)), flat(weeksLine([week()])), flat(weeksLine([week({ hit: 0 })]))]).toEqual(["세 주 동안 111번 가운데 98번 안 닫혔습니다", "한 주 내내 문이 안 닫혔습니다", "한 주 내내 문이 닫혔습니다"]);
-    expect(weekLine(week({ hit: 18, same: 4 }))).toBe("12월 20일 주: AI 여섯 곳 가운데 네 곳이 꽃을 맨 먼저 권했고, 20번 가운데 18번 문이 안 닫힙니다");
+    expect([flat(weeksLine(list)), flat(weeksLine([week()])), flat(weeksLine([week({ hit: 0 })]))]).toEqual(["지난 세 주, 열에 아홉은 문이 안 닫힙니다", "한 주 내내 문이 안 닫혔습니다", "한 주 내내 문이 닫혔습니다"]);
+    expect(weekLine(week({ hit: 18, same: 4 }))).toBe("12월 20일 주: AI 여섯 곳 가운데 네 곳이 꽃을 맨 먼저 권해, 셋이 묻는 20가지 가운데 18가지에서 문이 안 닫힙니다");
   });
   test("모인 주가 넷이 안 되면 걸지 않고, 되면 새 주부터 하나씩 건다", () => {
     const draw = (n: number) => renderToStaticMarkup(h(Weeks, { list: Array.from({ length: n }, (_, i) => week({ week: `2026-11-0${i + 1}` })), slug: "x", week: WEEK }));
