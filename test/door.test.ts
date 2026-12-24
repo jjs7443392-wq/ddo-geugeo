@@ -3,11 +3,15 @@ import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { Weeks } from "@/components/Weeks";
-import { caught, doorBy, doorLine, restOf, spare } from "@/lib/door";
+import { shelfOf } from "@/components/Stage";
+import { caught, doorBy, doorLine, pullable, restOf, spare } from "@/lib/door";
 import { weeksOf } from "@/lib/genrank";
+import { caseList } from "@/lib/odds";
 import { blockOf, clashing, newPlan, takenBy, type Plan } from "@/lib/plan";
 import { toQuestion, type RawResults } from "@/lib/shape";
-import type { Piled } from "@/lib/story";
+import { gist, heardIn, piled, type Piled } from "@/lib/story";
+import type { Question } from "@/lib/types";
+import { questionVerdict } from "@/lib/verdict";
 import { tally, weekLine, weekOf, weeksLine, type Week } from "@/lib/weeks";
 import { past, results, WEEK } from "./fixture.mjs";
 
@@ -21,6 +25,14 @@ vi.mock("next/cache", () => ({
 }));
 
 const pile = (...labels: string[]): Piled[] => labels.map((label, i) => ({ ai: String(i), label, same: labels.filter((l) => l === label).length > 1 }));
+/** AI마다 맨 먼저 권한 이름만 있는 질문 */
+const said = (...names: string[]): Question =>
+  toQuestion({
+    week_start: WEEK,
+    question: { slug: "x", text: "부모님 선물 추천해 줘" },
+    models: names.map((_, i) => ({ model_id: `ai/${i}`, name: `AI${i}`, weight: 9 - i })),
+    responses: names.map((name, i) => ({ model_id: `ai/${i}`, status: "ok" as const, response_text: name, entities: [{ id: name, slug: name, name, rank: 1 }], citations: null })),
+  });
 const flat = (s: string) => s.replace(/\u00a0/g, " ");
 
 describe("문이 걸리는 까닭", () => {
@@ -36,6 +48,35 @@ describe("문이 걸리는 까닭", () => {
     expect(doorBy(1, "smile")?.at).toBe("shut");
     expect([doorBy(0, "side"), doorBy(1, "side")]).toEqual([undefined, undefined]);
   });
+  test("괄호 속 설명이나 제품 이름이 달라도 브랜드가 같으면 한 상자로 보고, 하나만 남기면 닫힌다", () => {
+    const q = said("정관장 (KGC인삼공사 브랜드)", "정관장 (홍삼)", "정관장 홍삼 제품", "설화수");
+    const { boxes } = piled({ heard: heardIn(q) });
+    expect(boxes.map((b) => [b.label, b.same])).toEqual([["정관장", true], ["정관장", true], ["정관장", true], ["설화수", false]]);
+    const left = boxes.filter((b) => !spare(boxes).includes(b));
+    expect([caught(left), left.map((b) => b.label)]).toEqual([[], ["정관장", "설화수"]]);
+    expect(flat(doorLine(left, 4))).toBe("정관장을 하나만 남기니 닫힙니다");
+    expect(gist({ q: "", ask: "", text: "", asked: 4, heard: heardIn(q), next: {}, quiet: true }).line).toBe("네 곳 가운데 세 곳이 정관장부터");
+  });
+  test("질문 화면은 이름이 달라도 브랜드가 겹치면 걸리고, 다 다르면 닫히고, 셀 수 없으면 열어 둔다", () => {
+    const of = (...names: string[]) => {
+      const q = said(...names);
+      const v = questionVerdict(q);
+      const { boxes, door } = shelfOf(q, v.mood);
+      return { title: v.title, at: door?.at, reds: boxes.filter((b) => b.color === "red").length };
+    };
+    expect(of("삼성 갤럭시 A37", "LG 폴더 2", "갤럭시 A18 LTE", "아이폰 17")).toEqual({ title: "이름은 달라도 갤럭시가 겹칩니다", at: "stuck", reds: 2 });
+    expect(of("탬버린즈", "이솝 밤", "탬버린즈 쉘", "탬버린즈 000")).toEqual({ title: "이름은 달라도 탬버린즈가 겹칩니다", at: "stuck", reds: 3 });
+    expect(caseList(said("삼성 갤럭시 A37", "LG 폴더 2", "갤럭시 A18 LTE", "아이폰 17"))[1]).toEqual({ n: 3, all: 4, hit: 0, near: 2 });
+    expect(of("라미", "제트스트림 0.5mm", "라미 사파리", "파커")).toEqual({ title: "이름은 달라도 라미가 겹칩니다", at: "stuck", reds: 2 });
+    expect(of("가나", "다라", "마바", "사아")).toMatchObject({ title: "이 선물은 잘 안 겹칩니다", at: "shut" });
+    expect(of("디올 목걸이", "주리에떼")).toMatchObject({ title: "첫 추천이 겹치는지는 셀 수 없습니다", at: undefined });
+  });
+  test("잇달아 눌러도 이름마다 하나는 남는다", () => {
+    const all = pile("꽃", "꽃", "꽃", "차");
+    const gone = pullable(all, [], spare(all).map((b) => b.ai));
+    expect(gone).toEqual(["1", "2"]);
+    expect([pullable(all, gone, ["0"]), pullable(all, [], ["3"]), pullable(all, ["1"], ["0", "2"])]).toEqual([[], [], ["0"]]);
+  });
   test("두 이름이 저마다 겹치면 이름마다 하나씩 남긴다", () => {
     const all = pile("꽃", "차", "꽃", "차", "떡");
     expect(all.filter((b) => !spare(all).includes(b)).map((b) => b.label)).toEqual(["꽃", "차", "떡"]);
@@ -44,6 +85,8 @@ describe("문이 걸리는 까닭", () => {
     const six = pile("꽃", "꽃", "꽃", "꽃", "꽃", "꽃");
     const line = (left: Piled[], all: number) => flat(doorLine(left, all));
     expect([line(six, 6), line(six.slice(0, 5), 6), line(six.slice(0, 2), 6), line(six.slice(0, 1), 6)]).toEqual(["여섯 상자가 다 꽃이라 안 닫힙니다", "꽃이 다섯 상자라 안 닫힙니다", "꽃이 두 상자라 안 닫힙니다", "하나만 남기니 닫힙니다"]);
+    const mixed = pile("꽃", "차", "꽃", "차", "떡");
+    expect(line(mixed.filter((b) => !spare(mixed).includes(b)), 5)).toBe("겹친 상자를 빼니 닫힙니다");
     expect(line(pile("꽃", "차", "떡"), 3)).toBe("겹친 상자가 없어 닫힙니다");
     expect(line(pile("차", "꽃", "차"), 3)).toBe("차가 두 상자라 안 닫힙니다");
   });

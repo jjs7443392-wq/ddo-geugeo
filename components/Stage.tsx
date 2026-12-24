@@ -1,4 +1,6 @@
-import { alone } from "@/lib/odds";
+import { doorBy } from "@/lib/door";
+import { alone, blocking, brandAhead, leads } from "@/lib/odds";
+import { head, plain } from "@/lib/shape";
 import type { Gift, Question } from "@/lib/types";
 import { shortLabel, type Mood } from "@/lib/verdict";
 import { Doors, type Door } from "./Doors";
@@ -17,6 +19,15 @@ export const boxesOf = (gift: Gift, q: Question): Box[] =>
     .sort((a, b) => a.rank - b.rank)
     .slice(0, ROOM)
     .map((s, i): Box => ({ key: s.ai, label: shortLabel(q.ais.find((a) => a.id === s.ai)?.label ?? "") + (i === ROOM - 1 && gift.said.length > ROOM ? ` 외 ${gift.said.length - ROOM}곳` : ""), color: alone(q, gift) ? "teal" : s.rank === 1 ? "red" : "ochre" }));
+
+/** 질문 하나의 장롱. 이름이 겹쳤으면 그 이름을 말한 AI마다 상자 하나, 이름은 다른데 브랜드가 겹쳤으면 AI마다 맨 먼저 권한 이름을 상자에 적는다 */
+export function shelfOf(q: Question, mood: Mood): { boxes: Box[]; door?: Door; alt: string } {
+  const [top, door] = [head(q), doorBy(blocking(q), mood)];
+  const brand = brandAhead(q);
+  if (!brand) return { boxes: boxesOf(top, q), door, alt: `${plain(top.name)} ${top.said.length}개가 쌓여 있고 하나마다 그걸 권한 AI 이름이 적혀 있습니다` };
+  const boxes = leads(q).map(({ ai, said }, i): Box => ({ key: ai.id, ...(brand.at.includes(i) ? { label: brand.name, color: "red" } : { label: plain(said.name), color: "ochre" }) }));
+  return { boxes, door, alt: `AI마다 맨 먼저 권한 ${boxes.map((b) => b.label).join(", ")} 상자가 쌓여 있습니다` };
+}
 
 /** 엄마 방(later: 오류 화면처럼 안 보일 수도 있는 그림은 미리 받지 않는다): 권한 AI(또는 찜한 식구) 수만큼 장롱에 상자가 떨어진다. children은 장롱 앞에 앉는 사람들 */
 export function Stage({ boxes, mood, person = "mom", empty, scene = "cabinet", alt, later, says, door, onPull, children }: Props) {

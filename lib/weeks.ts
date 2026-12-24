@@ -27,5 +27,5 @@ export function weeksLine(list: Week[]): string {
   const { weeks, all, hit } = tally(list);
   return hit === all ? `${ko(weeks)} 주 내내 문이 안\u00a0닫혔습니다` : hit ? `${ko(weeks)} 주 동안 ${all}번 가운데 ${hit}번 안\u00a0닫혔습니다` : `${ko(weeks)} 주 내내 문이 닫혔습니다`;
 }
-/** 장롱 하나에 붙는 말 */
+/** 장롱 하나에 붙는 말. 아래 접는 칸에도 그대로 적는다 */
 export const weekLine = (w: Week) => `${koreanDate(w.week)} 주: AI ${ko(w.known)} 곳 가운데 ${ko(w.same)} 곳이 ${josa(w.top, "을", "를")} 맨 먼저 권했고, ${w.all}번 가운데 ${w.hit}번 문이 안 닫힙니다`;

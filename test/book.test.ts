@@ -103,8 +103,8 @@ describe("하는 말", () => {
     expect(v.title).toBe("잎새란, 덜 겹칩니다");
     expect(v.lead).toContain("ChatGPT만");
   });
-  test("저마다 다르게 말하는 질문은 잘 안 겹친다고 한다", () => {
-    expect(questionVerdict(toQuestion(results("food-wine-best-wine-gift"))).title).toBe("이 선물은 잘 안 겹칩니다");
+  test("맨 먼저 권한 이름은 달라도 브랜드가 같으면 겹친다고 한다", () => {
+    expect(questionVerdict(toQuestion(results("food-wine-best-wine-gift")))).toMatchObject({ title: "이름은 달라도 언덕 와인이 겹칩니다", mood: "side" });
   });
   test("질문을 짧게 줄인다", () => {
     expect(topic("부모님 선물로 인기 있는 브랜드 추천해 줘")).toBe("부모님 선물로 인기 있는 브랜드");

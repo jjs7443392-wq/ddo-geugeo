@@ -30,7 +30,7 @@ export async function roomImage({ title, lead, boxes, scene = "cabinet", face = 
       </div>
       {pots
         ? boxes.slice(0, 6).map((b, i) => (
-            <div key={b.label} style={{ position: "absolute", left: 560 + (i % 3) * 138, top: i < 3 ? 100 : 316, display: "flex", width: 190, height: 209 }}>
+            <div key={i} style={{ position: "absolute", left: 560 + (i % 3) * 138, top: i < 3 ? 100 : 316, display: "flex", width: 190, height: 209 }}>
               <img src={pot} width={190} height={209} />
               <div style={{ position: "absolute", left: 0, right: 0, top: 162, display: "flex", justifyContent: "center", color: "#fff", fontSize: 13 }}>{b.label}</div>
             </div>
@@ -39,9 +39,9 @@ export async function roomImage({ title, lead, boxes, scene = "cabinet", face = 
             <div style={{ position: "absolute", left: 600, top: 36, display: "flex", width: 430, height: 545 }}>
               <img src={cabinet} width={430} height={545} />
               {boxes.slice(0, 6).map((b, i) => (
-                <div key={b.label} style={{ position: "absolute", left: 91, bottom: 76 + i * 68.5, display: "flex", width: 248, height: 79 }}>
+                <div key={i} style={{ position: "absolute", left: 91, bottom: 76 + i * 68.5, display: "flex", width: 248, height: 79 }}>
                   <img src={boxOf[b.color ?? ""] ?? red} width={248} height={79} />
-                  <div style={{ position: "absolute", left: 16, top: 30, display: "flex", color: "#fff", fontSize: 24 }}>{b.label}</div>
+                  <div style={{ position: "absolute", left: 16, top: 30, color: "#fff", fontSize: 24, width: 176, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis", display: "block" }}>{b.label}</div>
                 </div>
               ))}
             </div>

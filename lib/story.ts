@@ -1,8 +1,8 @@
-import { after } from "./odds";
+import { after, leads } from "./odds";
 import { clashing } from "./plan";
 import { ASK } from "./questions";
 import { sameBrand } from "./same";
-import { plain, rows } from "./shape";
+import { plain } from "./shape";
 import { answersOf } from "./silence";
 import type { Book, Question } from "./types";
 import type { Mood } from "./verdict";
@@ -27,14 +27,11 @@ export function roundsOf(book: Book): Round[] {
     .map((q) => ({ q: q.slug, ask: ASK[q.slug]!, text: q.text, asked: q.ais.length + q.silent.length, heard: heardIn(q), next: nextIn(q), quiet: !!book.talk && answersOf({ ...book.talk, lines: book.talk.lines.filter((l) => l.slug === q.slug) }, "people", "unsure") === 0 }))
     .filter((r) => r.heard.length > 1);
 }
-const heardIn = (q: Question): Heard[] =>
-  rows(q).flatMap((r, i) => {
-    const g = r[0];
-    const ai = q.ais[i]!;
-    return g ? [{ ai: ai.label, gift: plain(g.name), slug: g.slug, why: g.said.find((s) => s.ai === ai.id)?.why ?? null }] : [];
-  });
+/** 한 질문에서 AI마다 맨 먼저 들은 것 */
+export const heardIn = (q: Question): Heard[] =>
+  leads(q).map(({ ai, said, gift }) => ({ ai: ai.label, gift: plain(gift.name), slug: gift.slug, why: said.said.find((s) => s.ai === ai.id)?.why ?? null }));
 function nextIn(q: Question): Record<string, Next> {
-  const first = new Set(rows(q).flatMap((r) => r.slice(0, 1)));
+  const first = new Set(leads(q).map((x) => x.gift));
   return Object.fromEntries([...first].flatMap((g) => {
     const then = after(q, g);
     return then.count > 1 ? [[g.slug, { names: then.items.slice(0, 3).map((x) => withKind(plain(x.name), x.kinds)), count: then.count }]] : [];
@@ -92,7 +89,7 @@ export const MOM = { door: "문 좀\u00a0닫아 줄래?", all: "또\u00a0그거�
 
 /** 누르기 전의 장롱: AI마다 맨 먼저 권한 이름을 상자 하나씩 그대로 쌓는다. same: 여럿이 같은 이름이거나 같은 브랜드인 상자 */
 export type Piled = { ai: string; label: string; same: boolean };
-export function piled({ heard }: Round): { boxes: Piled[]; mood: Mood; says: string } {
+export function piled({ heard }: Pick<Round, "heard">): { boxes: Piled[]; mood: Mood; says: string } {
   const count = (h: Heard) => heard.filter((o) => o.slug === h.slug).length;
   const brand = heard.some((h) => count(h) > 1) ? null : sameBrand(heard.map((h) => h.gift));
   const boxes = heard.map((h, i) => {

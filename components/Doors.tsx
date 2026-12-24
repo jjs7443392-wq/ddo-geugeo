@@ -52,6 +52,8 @@ export function Doors({ at, over = 0, tries = 0, wait = 0, load = 0, onPush }: D
     style?.removeProperty("--hand");
   }
   const hand = onPush && at === "open";
+  /** 방금 문을 닫은 손짓에 뒤따라오는 click. 이것까지 받으면 닫자마자 다시 열린다 */
+  const done = useRef(false);
 
   return (
     <div
@@ -59,10 +61,11 @@ export function Doors({ at, over = 0, tries = 0, wait = 0, load = 0, onPush }: D
       ref={box}
       data-at={now}
       data-try={tries % 2}
-      data-hand={hand || undefined}
+      data-hand={hand || (at === "shut" && !!peek) || undefined}
       style={{ "--rest": `${rest}deg`, "--wait": `${peek === null && at === "shut" ? wait : 0}ms` } as React.CSSProperties}
       onPointerDown={(e) => {
-        if (!hand) return;
+        done.current = false;
+        if (!hand || e.button !== 0) return;
         from.current = { x: e.clientX, id: e.pointerId, moved: false };
       }}
       onPointerMove={(e) => {
@@ -79,6 +82,7 @@ export function Doors({ at, over = 0, tries = 0, wait = 0, load = 0, onPush }: D
         from.current = null;
         free();
         if (!start) return;
+        done.current = true;
         // 조금만 밀었으면 닫을 생각이 없던 것으로 보고 다시 연다. 그냥 눌렀으면 닫는다
         if (!start.moved || Math.abs(e.clientX - start.x) > (box.current?.offsetWidth ?? 0) * 0.12) onPush?.();
       }}
@@ -86,7 +90,7 @@ export function Doors({ at, over = 0, tries = 0, wait = 0, load = 0, onPush }: D
         from.current = null;
         free();
       }}
-      onClick={() => at === "shut" && setPeek((v) => !v)}
+      onClick={() => at === "shut" && !done.current && setPeek((v) => !v)}
     >
       {(["left", "right"] as const).map((side) => (
         <div className="leaf" data-side={side} key={side}>

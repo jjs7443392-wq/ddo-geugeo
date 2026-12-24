@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { keepPast, pastOf, place, put } from "@/lib/claim";
 import { alike } from "@/lib/find";
-import { caught, doorLine, spare } from "@/lib/door";
+import { caught, doorLine, pullable, spare } from "@/lib/door";
 import { boxesLine, isRed, usualLine } from "@/lib/hongsam";
 import { lastGift } from "@/lib/last";
 import { pack, sameGift, type Plan } from "@/lib/plan";
+import { PARENTS } from "@/lib/questions";
 import { copy, noteOf, send, SENT_SAY, type Sent } from "@/lib/send";
 import { saveMyName, savePlan } from "@/lib/store";
 import { ahead, COUNT, deal, gist, MOM, nextRound, opening, piled, sizes, tell, WHO, type Hand, type Round } from "@/lib/story";
@@ -56,6 +57,8 @@ export function Story({ weeks = [], rounds, week, title, top, year, onCount }: P
   /** 첫 화면의 장롱 문. out: 빼낸 상자, gone: 다 빠져나가 자리도 없어진 상자, tries: 닫아 본 횟수 */
   const [door, setDoor] = useState<{ at: DoorAt; out: string[]; gone: string[]; tries: number }>(OPEN);
   const later = useRef<ReturnType<typeof setTimeout>[]>([]);
+  /** 빼기로 한 상자. 화면에서 빠지기 전에 또 눌러도 여기를 보고 하나는 남긴다 */
+  const taken = useRef<string[]>([]);
   useEffect(() => () => later.current.forEach(clearTimeout), []);
   /** 작년에 드린 선물. kept: 드린 선물에 적어 두었는지 */
   const [last, setLast] = useState<{ gift: string; kept: boolean } | null>(null);
@@ -138,10 +141,12 @@ export function Story({ weeks = [], rounds, week, title, top, year, onCount }: P
     setDoor((d) => ({ ...d, at: over ? "stuck" : "shut", tries: d.tries + 1 }));
   }
   /** 겹친 상자를 뺀다. 빠져나가는 것이 보인 다음 자리를 비우고, 하나만 남으면 문이 닫힌다 */
-  function pull(keys: string[]) {
+  function pull(want: string[]) {
     const still = reduced();
-    const all = [...door.out, ...keys];
-    const left = caught(pile!.boxes.filter((b) => !all.includes(b.ai))).length;
+    const keys = pullable(pile!.boxes, taken.current, want);
+    if (!keys.length) return;
+    taken.current = [...taken.current, ...keys];
+    const left = caught(pile!.boxes.filter((b) => !taken.current.includes(b.ai))).length;
     const at = (ms: number, f: () => void) => void (still ? f() : later.current.push(setTimeout(f, ms)));
     keys.forEach((key, i) => {
       at(i * 170, () => setDoor((d) => ({ ...d, out: [...d.out, key] })));
@@ -151,7 +156,9 @@ export function Story({ weeks = [], rounds, week, title, top, year, onCount }: P
   }
   function back(to: "ask" | "count") {
     later.current.forEach(clearTimeout);
+    taken.current = [];
     setDoor(OPEN);
+    setAt(0);
     setHands([]);
     setStep(to);
   }
@@ -170,6 +177,7 @@ export function Story({ weeks = [], rounds, week, title, top, year, onCount }: P
 
   async function claim(hand: Hand) {
     const { plan, ask } = place(hand.gift, "부모님", MOMS, !!last);
+    saveMyName(hand.who);
     if (ask) return router.push(`/family#p=${pack(plan)}&want=${encodeURIComponent(hand.gift)}`);
     if (hands.length < 2) {
       setHands([hand]);
@@ -177,7 +185,6 @@ export function Story({ weeks = [], rounds, week, title, top, year, onCount }: P
     }
     const next = put(plan, hand.who, hand.gift);
     const kept = savePlan(next);
-    saveMyName(hand.who);
     const now = { plan: next, hand, kept, sent: null };
     setMine(now);
     setStep("mine");
@@ -210,7 +217,7 @@ export function Story({ weeks = [], rounds, week, title, top, year, onCount }: P
   const told = mine?.sent === "sent" || mine?.sent === "copied";
   const past = tally(weeks);
   const asking = step === "ask" && !!pile;
-  const says = asking ? (door.at === "open" ? MOM.door : door.at === "stuck" ? pile.says : kept ? MOM.mine : MOM.none) : pile ? pile.says : step === "home" || step === "who" ? (repeat ? MOM.again : tale?.says) : step === "mine" && told ? MOM.mine : undefined;
+  const says = asking ? (door.at === "open" ? MOM.door : door.at === "stuck" ? pile.says : kept && stay.length === 1 ? MOM.mine : MOM.none) : pile ? pile.says : step === "home" || step === "who" ? (repeat ? MOM.again : tale?.says) : step === "mine" && told ? MOM.mine : undefined;
   const gifts = [...new Set(hands.map((h) => h.gift))];
   const reds = year ? hands.filter((h) => isRed(h.gift)).length : 0;
   const top1 = rounds[0] ? ahead(rounds[0]) : null;
@@ -252,7 +259,7 @@ export function Story({ weeks = [], rounds, week, title, top, year, onCount }: P
         </h1>
         {(step === "ask" || step === "count") && (
           <>
-            <p className="lead">{rounds[0] && top1 ? <>{top1} <From slug={rounds[0].q} week={week} /></> : rounds[0] ? <>{opening(rounds[0])} <From slug={rounds[0].q} week={week} /></> : "형도 누나도 AI에게 물었다면 같은 이름을 먼저 들었을 수 있습니다."}</p>
+            <p className="lead">{rounds[0] && top1 && rounds[0].q === PARENTS ? <>{top1} <From slug={rounds[0].q} week={week} /></> : rounds[0] ? <>{opening(rounds[0])} <From slug={rounds[0].q} week={week} /></> : "형도 누나도 AI에게 물었다면 같은 이름을 먼저 들었을 수 있습니다."}</p>
             {sizes(rounds).length === 0 ? (
               <div className="ask">
                 <p>엄마 선물을 물은 이 주의 답을 아직 받지 못했습니다. <small>찜하고 단톡방에 알리는 일은 지금도 할 수 있습니다.</small></p>
@@ -273,8 +280,8 @@ export function Story({ weeks = [], rounds, week, title, top, year, onCount }: P
                   </>
                 ) : door.at === "stuck" ? (
                   <>
-                    <p role="status">{past.hit && weeks.length >= ENOUGH ? <>형제 셋이 저마다 다른 AI에게 물었다면, 지난 {ko(past.weeks)} 주 <a href="#weeks">{past.all}번 가운데 {past.hit}번</a>은 둘 이상이 같은 선물입니다.</> : "형제가 저마다 AI에게 물어 그대로 사면 이렇게 됩니다."} <small>상자를 눌러 하나씩 빼도 됩니다.</small></p>
-                    <button type="button" className="main" onClick={() => pull(spare(stay).map((b) => b.ai))}>하나만 남기기</button>
+                    <p role="status">{past.hit && weeks.length >= ENOUGH ? <>형제 셋이 저마다 다른 AI에게 물었다면, 지난 {ko(past.weeks)} 주 답에서 <a href="#weeks">{past.all}번 가운데 {past.hit}번</a>은 둘 이상이 같은 선물입니다.</> : "형제가 저마다 AI에게 물어 그대로 사면 이렇게 됩니다."} <small>상자를 눌러 하나씩 빼도 됩니다.</small></p>
+                    <button type="button" className="main" onClick={() => pull(spare(stay).map((b) => b.ai))}>{stay.length - spare(stay).length === 1 ? "하나만 남기기" : "겹친 상자 빼기"}</button>
                     <p className="links"><button type="button" className="link" onClick={() => back("count")}>우리 집 남매 수로 해 보기</button></p>
                   </>
                 ) : kept ? (
@@ -356,7 +363,7 @@ export function Story({ weeks = [], rounds, week, title, top, year, onCount }: P
         mood={asking ? (door.at === "open" ? "side" : door.at === "stuck" ? pile.mood : "smile") : pile ? pile.mood : step === "ask" || step === "going" || step === "mine" ? "smile" : repeat ? "blank" : tale!.mood}
         says={says}
         door={pile || step !== "ask" ? shutter : undefined}
-        onPull={asking && door.at === "stuck" ? (key) => { if (caught(stay).some((b) => b.ai === key)) pull([key]); } : undefined}
+        onPull={asking && door.at === "stuck" ? (key) => { pull([key]); } : undefined}
         alt={pile ? `${asking && door.at !== "open" ? (door.at === "stuck" ? "문이 안 닫히는 " : "문이 닫힌 ") : ""}엄마 장롱에 ${stay.map((b) => `${josa(b.ai, "이", "가")} 맨 먼저 권한 ${b.label}`).join(", ")} 상자가 쌓여 있습니다` : step === "ask" ? "비어 있는 엄마 장롱 옆에서 엄마 인형이 웃으며 기다립니다" : `${hands.map((h) => `${josa(h.who, "은", "는")} ${h.ai}에게 물어 ${josa(h.gift, "을", "를")}`).join(", ")} 들고 왔습니다${step === "mine" ? `. 장롱에는 ${mine?.hand.who} ${mine?.hand.gift} 상자만 있습니다` : last ? `. 장롱 맨 아래에는 작년에 드린 ${last.gift} 상자가 있습니다` : ""}`}
       >
         {step !== "ask" && step !== "count" && (

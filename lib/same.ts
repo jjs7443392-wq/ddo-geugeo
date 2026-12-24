@@ -32,6 +32,7 @@ monkeyshoulder 몽키숄더
 wildturkey 와일드터키
 lego 레고
 nendoroid 넨도로이드
+송월타올 송월타월
 genshinimpact 원신
 sanrio 산리오
 samsung 삼성

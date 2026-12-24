@@ -70,6 +70,8 @@ export function FamilyDesk({ top }: { top: React.ReactNode }) {
       // 주소가 "#p=" 바로 뒤에서 잘려도 내 목록을 그 목록인 것처럼 열지 않는다
       const [code, id] = [inHash("p"), inHash("id")];
       if (code && code === shown.current?.code) return;
+      // 앞 목록에서 뺀 것을 새로 연 목록에서 되돌리게 두지 않는다
+      setUndo(null);
       const got = code !== null ? unpack(code) : id ? planById(id) : currentPlan();
       if (!got) {
         setOthers(savedPlans().filter(used));

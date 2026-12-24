@@ -10,6 +10,7 @@ import { Weeks } from "@/components/Weeks";
 import { today } from "@/lib/dates";
 import { giftBook, weeksOf } from "@/lib/genrank";
 import { redOf } from "@/lib/hongsam";
+import { PARENTS } from "@/lib/questions";
 import { brief, gist, roundsOf, type Round } from "@/lib/story";
 import { HOME_LINE, topic } from "@/lib/verdict";
 import { plain } from "@/lib/shape";
@@ -26,7 +27,7 @@ export default async function Home() {
   const red = redOf(book);
   const { week, questions, talk, gaps = [], waiting } = book;
   const rounds = roundsOf(book);
-  const mom = questions.find((q) => q.slug === rounds[0]?.q);
+  const mom = questions.find((q) => q.slug === PARENTS);
   const weeks = mom ? await weeksOf(mom, week) : [];
   const rows = rounds.filter((r) => r.heard.length >= KNOWN);
   const rest = questions.filter((q) => !rows.some((r) => r.q === q.slug));

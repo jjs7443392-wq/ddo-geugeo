@@ -1,7 +1,6 @@
 import { giftBook } from "@/lib/genrank";
 import { OG_SIZE, roomImage } from "@/lib/og";
-import { boxesOf } from "@/components/Stage";
-import { head } from "@/lib/shape";
+import { shelfOf } from "@/components/Stage";
 import { questionVerdict, topic } from "@/lib/verdict";
 import { josa } from "@/lib/words";
 
@@ -19,7 +18,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   return roomImage({
     title: v.title,
     lead: `“${topic(q.text)}”${josa(topic(q.text), "을", "를").slice(topic(q.text).length)} 물었을 때`,
-    boxes: boxesOf(head(q), q),
+    boxes: shelfOf(q, v.mood).boxes,
     scene: q.occasion === "개업" ? "pots" : "cabinet",
     face: v.mood === "wow" ? "side" : v.mood,
     week,

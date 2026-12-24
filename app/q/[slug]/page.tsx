@@ -8,9 +8,8 @@ import { From } from "@/components/From";
 import { Going } from "@/components/Going";
 import { Overlap } from "@/components/Overlap";
 import { Search } from "@/components/Search";
-import { boxesOf, Stage } from "@/components/Stage";
+import { shelfOf, Stage } from "@/components/Stage";
 import { Foot, Top } from "@/components/Top";
-import { doorBy } from "@/lib/door";
 import { giftBook, trailsOf } from "@/lib/genrank";
 import { shared } from "@/lib/odds";
 import { firstBy, head, plain } from "@/lib/shape";
@@ -62,10 +61,8 @@ export default async function QuestionPage(props: Props) {
         <Stage
           scene={plants ? "pots" : "cabinet"}
           person={plants ? "son" : "mom"}
-          boxes={boxesOf(top, q)}
           mood={v.mood}
-          door={doorBy(firstBy(top), v.mood)}
-          alt={`${plain(top.name)} ${top.said.length}개가 쌓여 있고 하나마다 그걸 권한 AI 이름이 적혀 있습니다`}
+          {...shelfOf(q, v.mood)}
         />
       </div>
       <main className="page">

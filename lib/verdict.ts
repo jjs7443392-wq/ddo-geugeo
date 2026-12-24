@@ -1,4 +1,4 @@
-import { after, cases, firsts, kin, sameStart, siblings } from "./odds";
+import { after, brandAhead, cases, firsts, kin, sameStart, siblings } from "./odds";
 import { PARENTS } from "./questions";
 import { firstBy, head, plain } from "./shape";
 import type { Gift, Question } from "./types";
@@ -46,7 +46,7 @@ export function questionVerdict(q: Question): Verdict {
   // 맨 먼저 말한 이름이 기록된 답이 셋도 안 되면, 맨 먼저가 겹치는지는 말하지 않는다
   const known = firsts(q).length;
   if (known < 3)
-    return { title: "첫 추천이 겹치는지는 셀 수 없습니다", lead: `${ais} 가운데 맨 먼저 말한 이름을 알 수 있는 곳이 ${known ? `${known}곳뿐입니다` : "없습니다"}. ${said > 1 ? `여러 곳의 답에 함께 나온 이름은 ${josa(name, "으로", "로")}, ${said}곳이 말했습니다.` : "여러 곳의 답에 함께 나온 이름도 없습니다."}`, mood: "smile" };
+    return { title: "첫 추천이 겹치는지는 셀 수 없습니다", lead: `${ais} 가운데 맨 먼저 말한 이름을 알 수 있는 곳이 ${known ? `${known}곳뿐입니다` : "없습니다"}. ${said > 1 ? `여러 곳의 답에 함께 나온 이름은 ${josa(name, "으로", "로")}, ${said}곳이 말했습니다.` : "여러 곳의 답에 함께 나온 이름도 없습니다."}`, mood: "side" };
   if (first > 1) {
     // 겹친 이름이 셋이면 셋을 다 적는다
     const rivals = q.gifts.filter((g) => g.id !== top.id && firstBy(g) > 1).sort((a, b) => firstBy(b) - firstBy(a));
@@ -57,6 +57,9 @@ export function questionVerdict(q: Question): Verdict {
       mood: "side",
     };
   }
+  const brand = brandAhead(q);
+  if (brand)
+    return { title: `이름은 달라도 ${josa(brand.name, "이", "가")} 겹칩니다`, lead: `맨 먼저 권한 이름은 저마다 다르지만, ${known < asked ? `그 이름이 기록된 AI ${known}곳` : ais} 가운데 ${brand.at.length}곳이 ${brand.name} 제품을 권했습니다.`, mood: "side" };
   if (said * 2 >= asked)
     return { title: "맨 먼저 듣는 이름은 저마다 다릅니다", lead: `${known < asked ? `맨 먼저 말한 이름이 기록된 ${known}곳으로 셌습니다. ` : ""}다만 ${josa(name, "은", "는")} ${ais} 가운데 ${said}곳의 답 어딘가에 들어 있습니다.`, mood: "smile" };
   return { title: "이 선물은 잘 안 겹칩니다", lead: said > 1 ? `가장 많이 나온 ${name}도 ${ais} 가운데 ${said}곳뿐입니다.` : `${ais}이 저마다 다른 이름을 댔습니다.`, mood: "smile" };

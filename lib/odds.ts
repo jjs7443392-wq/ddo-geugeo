@@ -1,7 +1,7 @@
 import type { Entry, Topic } from "./find";
 import { sameGift } from "./plan";
 import { TOPIC_WORDS } from "./questions";
-import { canon, wordsOf } from "./same";
+import { canon, sameBrand, wordsOf } from "./same";
 import { firstBy, head, most, plain, riskier, rows, type Hit } from "./shape";
 import type { Book, Gift, Question } from "./types";
 
@@ -27,6 +27,21 @@ function brands(q: Question): Map<string, Gift> {
 
 /** AI마다 맨 먼저 말한 이름의 브랜드. "정관장 홍삼 제품"은 "정관장" */
 export const firstBrands = (q: Question) => firsts(q).map((g) => plain(brands(q).get(g.id)!.name));
+
+/** AI마다 맨 먼저 권한 것. 같은 브랜드를 둘 이상이 권했으면 모두 그 브랜드로 적는다. said: 그 답에 적힌 이름 그대로 */
+export function leads(q: Question) {
+  const all = rows(q).flatMap((r, i) => (r[0] ? [{ ai: q.ais[i]!, said: r[0], brand: brands(q).get(r[0].id)! }] : []));
+  return all.map(({ ai, said, brand }) => ({ ai, said, gift: all.filter((o) => o.brand === brand).length > 1 ? brand : said }));
+}
+/** 맨 먼저 말한 이름은 다 다른데 브랜드가 겹친 것과, 그 브랜드를 권한 자리들. "삼성 갤럭시 A37"과 "갤럭시 A18 LTE"는 갤럭시 */
+export function brandAhead(q: Question): { name: string; at: number[] } | null {
+  if (firstBy(head(q)) > 1) return null;
+  const names = firstBrands(q);
+  const [own] = names.map((name) => ({ name, at: names.flatMap((o, i) => (o === name ? [i] : [])) })).sort((a, b) => b.at.length - a.at.length);
+  return own && own.at.length > 1 ? own : sameBrand(firsts(q).map((g) => plain(g.name)));
+}
+/** 장롱 문을 막는 상자 수: 맨 먼저 권한 것이 겹친 AI 수 */
+export const blocking = (q: Question) => Math.max(firstBy(head(q)), brandAhead(q)?.at.length ?? 0);
 
 /** 같은 질문에 나온, 브랜드가 같은 다른 이름들 */
 export const siblings = (q: Question, gift: Gift) => q.gifts.filter((g) => g.id !== gift.id && brands(q).get(g.id) === brands(q).get(gift.id));
@@ -65,17 +80,19 @@ export type Case = { n: number; all: number; hit: number; near: number };
 
 /** 형제 n명이 서로 다른 AI에게 물어 맨 먼저 들은 걸 그대로 사는 경우를 다 세고, 둘 이상이 같은 걸 사는 경우를 센다. */
 export function cases(q: Question, n: number): Case {
-  const [first, brand] = [firsts(q), brands(q)];
+  const [first, brand, wide] = [firsts(q), brands(q), brandAhead(q)];
+  const names = first.map((g) => g.id);
+  const kin = first.map((g, i) => (wide?.at.includes(i) ? wide.name : brand.get(g.id)!.id));
   const out = { n, all: 0, hit: 0, near: 0 };
-  const pick = (from: number, chosen: Gift[]) => {
+  const pick = (from: number, chosen: number[]) => {
     if (chosen.length === n) {
-      const twice = (key: (g: Gift) => string) => new Set(chosen.map(key)).size < n;
+      const twice = (keys: string[]) => new Set(chosen.map((i) => keys[i])).size < n;
       out.all++;
-      if (twice((g) => g.id)) out.hit++;
-      if (twice((g) => brand.get(g.id)!.id)) out.near++;
+      if (twice(names)) out.hit++;
+      if (twice(kin)) out.near++;
       return;
     }
-    for (let i = from; i < first.length; i++) pick(i + 1, [...chosen, first[i]!]);
+    for (let i = from; i < first.length; i++) pick(i + 1, [...chosen, i]);
   };
   pick(0, []);
   return out;
@@ -86,7 +103,8 @@ export function nearBrands(q: Question): string[] {
   const brand = brands(q);
   const goods = new Map<Gift, Set<string>>();
   for (const g of firsts(q)) goods.set(brand.get(g.id)!, (goods.get(brand.get(g.id)!) ?? new Set()).add(g.id));
-  return [...goods].filter(([, ids]) => ids.size > 1).map(([b]) => plain(b.name));
+  const wide = brandAhead(q);
+  return [...new Set([...(wide ? [wide.name] : []), ...[...goods].filter(([, ids]) => ids.size > 1).map(([b]) => plain(b.name))])];
 }
 
 /** 찾기 칸에 적으면 그 질문으로 이어 줄 말 */

@@ -160,7 +160,7 @@ export const trailsOf = cache(async (slug: string, week: string): Promise<Trails
   }
 });
 
-/** 지난 주의 답. 한 번 끝난 주는 바뀌지 않으므로 오래 둔다. 그 주에 이 질문을 재지 않았으면(404) 그것도 적어 둔다. */
+/** 지난 주의 답을 센 것. 세는 법을 고치면 열쇠의 번호를 올려야 옛 셈이 남지 않는다. 한 번 끝난 주는 바뀌지 않으므로 오래 둔다. 그 주에 이 질문을 재지 않았으면(404) 그것도 적어 둔다. */
 const loadWeek = unstable_cache(
   async (slug: string, week: string): Promise<Week | null> => {
     const raw = await read<RawResults>(`/questions/${encodeURIComponent(slug)}/results`, { week }).catch((error: unknown) => {
@@ -169,7 +169,7 @@ const loadWeek = unstable_cache(
     });
     return raw && sound(raw) && raw.week_start === week ? weekOf(toQuestion(raw), week) : null;
   },
-  ["week-1"],
+  ["week-2"],
   { revalidate: HOUR * 24 * 120 },
 );
 

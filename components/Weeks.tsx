@@ -10,7 +10,7 @@ export function Weeks({ list, slug, week }: { list: Week[]; slug: string; week: 
   return (
     <section className="weeks" id="weeks">
       <h2>{weeksLine(list)}</h2>
-      <p>형제 셋이 서로 다른 AI에게 엄마 선물을 묻고, 맨 먼저 들은 것을 사 오는 경우를 주마다 모두 넣어 보았습니다. 둘 이상이 같은 것을 사 오면 문이 안 닫힙니다. <From slug={slug} week={week} /></p>
+      <p>형제 셋이 서로 다른 AI에게 엄마 선물을 묻고, 맨 먼저 들은 것을 사 오는 경우를 주마다 모두 넣어 보았습니다. 둘 이상이 같은 브랜드를 사 오면 문이 안 닫힙니다. <From slug={slug} week={week} /></p>
       <ol>
         {[...list].reverse().map((w) => (
           <li key={w.week}>
@@ -21,6 +21,10 @@ export function Weeks({ list, slug, week }: { list: Week[]; slug: string; week: 
         ))}
       </ol>
       <p className="fine">{tops.length === 1 ? `빨간 상자는 ${ko(list.length)} 주 모두 ${tops[0]}입니다.` : "빨간 상자는 그 주에 가장 많은 AI가 맨 먼저 권한 이름입니다."} 새 주의 답이 나오면 맨 앞에 장롱이 하나 걸립니다.</p>
+      <details>
+        <summary>주마다 몇 곳이 무엇을 맨 먼저 권했나</summary>
+        <ul>{[...list].reverse().map((w) => <li key={w.week}>{weekLine(w)}.</li>)}</ul>
+      </details>
     </section>
   );
 }
