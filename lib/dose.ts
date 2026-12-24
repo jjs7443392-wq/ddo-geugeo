@@ -13,8 +13,8 @@ import { sentences } from "./silence";
  */
 export type DoseKind = "days" | "daily" | "unsure";
 export type DoseLine = { slug: string; ai: string; text: string; kind: DoseKind };
-/** 답에 나온 홍삼 한 상자의 포 수와 그 문장 */
-export type Pack = { count: number; slug: string; ai: string; text: string };
+/** 답에 나온 홍삼 한 상자의 포 수와 그 문장. week: 이번 주 답이 아니면 그 답의 주 */
+export type Pack = { count: number; slug: string; ai: string; text: string; week?: string };
 /** read: 두 질문에서 읽은 답, answers: 그 가운데 정관장이나 홍삼이 나온 답 */
 export type Dose = { read: number; answers: number; lines: DoseLine[]; packs: Pack[] };
 

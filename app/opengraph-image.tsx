@@ -1,5 +1,5 @@
 import { today } from "@/lib/dates";
-import { giftBook } from "@/lib/genrank";
+import { giftBook, sizesOf } from "@/lib/genrank";
 import { OG_SIZE, shakeImage } from "@/lib/og";
 import { boxOf, sample } from "@/lib/shake";
 import { COUNT, MOM } from "@/lib/story";
@@ -12,8 +12,9 @@ export const contentType = "image/png";
 export const revalidate = 3600;
 
 export default async function Image() {
-  const { week, dose } = await giftBook();
-  const given = sample(dose, today());
+  const book = await giftBook();
+  const { week } = book;
+  const given = sample(await sizesOf(book, today()), today());
   const { left, all, next } = boxOf(given, null, today());
   const lead = next?.left
     ? `${givenName(given)}에 ${josa(COUNT[given.boxes]!, "이", "가")} ${given.pack}포씩 드렸다면, ${next.name}\u00a0아침에도 ${next.left}포가 남습니다.`

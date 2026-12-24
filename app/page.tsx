@@ -1,18 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { From } from "@/components/From";
+import { Sizes } from "@/components/Sizes";
 import { Again } from "@/components/MyList";
 import { Search } from "@/components/Search";
 import { Shake } from "@/components/Shake";
 import { Foot, Top } from "@/components/Top";
 import { today } from "@/lib/dates";
 import { packOf } from "@/lib/dose";
-import { giftBook, weeksOf } from "@/lib/genrank";
+import { giftBook, sizesOf, weeksOf } from "@/lib/genrank";
 import { calendarPath, redOf, START } from "@/lib/hongsam";
 import { PARENTS } from "@/lib/questions";
 import { plain } from "@/lib/shape";
 import { answersOf, silent } from "@/lib/silence";
-import { arrived, boxOf, gaveLine, sample, sizeLine } from "@/lib/shake";
+import { arrived, boxOf, gaveLine, sample } from "@/lib/shake";
 import { ahead, gist, roundsOf } from "@/lib/story";
 import { ENOUGH, tally, tenth } from "@/lib/weeks";
 import { ko, koreanDate, whole, withKind } from "@/lib/words";
@@ -27,10 +28,12 @@ export default async function Home() {
   const { week, questions, talk, waiting } = book;
   const rounds = roundsOf(book);
   const mom = questions.find((q) => q.slug === PARENTS);
+  const now = today();
+  // 한도를 아끼려고 지난 주를 받기 전에 상자의 크기부터 정한다
+  const dose = await sizesOf(book, now);
   const weeks = mom ? await weeksOf(mom, week) : [];
   const sum = tally(weeks);
   const often = weeks.length >= ENOUGH ? tenth(sum) : null;
-  const [now, dose] = [today(), book.dose ?? null];
   const given = sample(dose, now);
   const box = boxOf(given, null, now);
   // 찾기 보기: 첫 추천이 겹친 이름과, 정관장을 맡고 나면 앞에 오는 이름
@@ -59,7 +62,7 @@ export default async function Home() {
             {box.next && (
               <li>
                 <b>{gaveLine(given)} {whole(arrived(box, given).title)}</b>
-                <span>하루 한 포씩 {koreanDate(box.last)}이 마지막 포입니다. {sizeLine(dose)} <From slug={PARENTS} week={week} /></span>
+                <span>하루 한 포씩 {koreanDate(box.last)}이 마지막 포입니다. <Sizes dose={dose} week={week} /></span>
               </li>
             )}
             {red && (

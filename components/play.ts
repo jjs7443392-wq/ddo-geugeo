@@ -14,6 +14,7 @@ const PAINT = [["#ee6a5c", "#c4231f", "#8f1310", "#f6d48a"], ["#f8d58c", "#e8b04
 const APPLE = () => CSS.supports("-webkit-touch-callout", "none");
 
 type Parts = { canvas: HTMLCanvasElement; /** 상자 그림 */ tray: HTMLElement; /** 손이나 단추로 흔들면 함께 움직이는 것 */ mover: HTMLElement };
+export type Hush = "" | "tap" | "late";
 type Job = { kind: "eat" | "add"; many: number; every: number; wait: number; at: number; tell?: (done: number) => void; done?: () => void };
 
 /** 상자를 그리고 굴리는 것. 화면의 글과 단추는 Shake가 맡고, 여기서는 막대와 소리만 다룬다 */
@@ -37,7 +38,8 @@ export class Play {
   private jobs: Job[] = [];
   private sound: Rattle | null = null;
   /** 처음 흔들 때 늦지 않게 화면을 열 때 받아 둔다 */
-  private bytes = fetch("/sound/sticks.wav").then((r) => r.arrayBuffer());
+  private lost = false;
+  private bytes = this.receive();
   private asked: Promise<boolean> | null = null;
   private buzz = 0;
   private effort = 0;
@@ -50,6 +52,8 @@ export class Play {
   sensing = false;
   /** 손으로 충분히 흔들었을 때 */
   onShaken: (() => void) | null = null;
+  /** 휴대폰을 돌려 상자의 크기가 바뀌었을 때 */
+  onFit: (() => void) | null = null;
 
   /** calm: 움직임을 줄여 달라고 해 둔 휴대폰. 상자는 가만히 있고 소리만 난다 */
   constructor(private parts: Parts, readonly calm: boolean) {
@@ -62,9 +66,17 @@ export class Play {
     });
     this.eye.observe(parts.canvas);
     window.addEventListener("devicemotion", this.tilt);
-    // 소리를 못 받아도 상자는 구른다
-    this.bytes.catch(() => {});
   }
+  /** 못 받았으면 다음에 누를 때 다시 받는다. 소리를 못 받아도 상자는 구른다 */
+  private receive(): Promise<ArrayBuffer> {
+    const got = fetch("/sound/sticks.wav").then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))));
+    got.catch(() => (this.lost = true));
+    return got;
+  }
+  private load = () => {
+    if (this.lost) [this.lost, this.bytes] = [false, this.receive()];
+    return this.bytes;
+  };
   destroy() {
     cancelAnimationFrame(this.raf);
     this.ruler.disconnect();
@@ -95,6 +107,7 @@ export class Play {
     p.r *= k;
     this.dye();
     this.wake(COOL);
+    this.onFit?.();
   }
 
   /** 남은 포를 상자에 눕혀 둔다. all: 상자에 꽉 차는 수 */
@@ -140,15 +153,15 @@ export class Play {
    * 아이폰이 띄운 허락 창을 닫은 뒤에 끝난다. 움직임을 쓰지 말라고 했으면 false
    */
   allow(): Promise<boolean> {
-    (this.sound ??= rattle(this.bytes)).wake();
+    (this.sound ??= rattle(this.load)).wake();
     const Motion = window.DeviceMotionEvent as unknown as { requestPermission?: () => Promise<string> } | undefined;
     if (!Motion?.requestPermission) return Promise.resolve(true);
     // 아이폰이 아직 누른 것으로 치지 않았으면 다음에 누를 때 다시 묻는다
     return (this.asked ??= Motion.requestPermission().then((said) => said !== "denied", () => ((this.asked = null), true)));
   }
-  /** 소리를 낼 수 있는지. 누르지 않고 흔들기부터 했으면 아직 못 낸다 */
-  get heard() {
-    return !!this.sound?.on();
+  /** 소리가 안 나는 까닭. tap: 누르지 않고 흔들기부터 해서, late: 녹음을 아직 못 받아서. 나면 빈 글 */
+  get hush(): Hush {
+    return !this.sound?.on() ? "tap" : this.sound.late() ? "late" : "";
   }
   /** 단추로 흔든다 */
   shake(ms = 950) {

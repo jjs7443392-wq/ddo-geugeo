@@ -19,7 +19,7 @@ import { bulk, WEEK } from "./fixture.mjs";
 
 const { shown } = vi.hoisted(() => ({ shown: { book: null as unknown, weeks: [] as unknown[] } }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
-vi.mock("@/lib/genrank", () => ({ giftBook: async () => shown.book, weeksOf: async () => shown.weeks ?? [] }));
+vi.mock("@/lib/genrank", () => ({ giftBook: async () => shown.book, sizesOf: async (b: { dose?: unknown }) => b.dose ?? null, weeksOf: async () => shown.weeks ?? [] }));
 
 const book = () => toBook(WEEK, bulk().results);
 /** 화면에 보이는 글만 */

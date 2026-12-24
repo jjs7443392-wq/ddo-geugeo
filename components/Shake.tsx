@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { outIcs } from "@/lib/calendar";
 import { addDays, today } from "@/lib/dates";
-import { packsSaid, type Dose } from "@/lib/dose";
+import { MAKER_PACK, packsSaid, type Dose } from "@/lib/dose";
 import { DAY_NAME, lastTime, leftOf, ORDER, type Birth, type Given } from "@/lib/hongsam";
 import { PARENTS } from "@/lib/questions";
 import { sendText, type Sent } from "@/lib/send";
@@ -13,7 +13,8 @@ import { savedBirth, savedLeft, saveLeft } from "@/lib/store";
 import { COUNT, MOM } from "@/lib/story";
 import { josa, ko, koreanDate, wantPath, whole } from "@/lib/words";
 import { From } from "./From";
-import { Play } from "./play";
+import { Play, type Hush } from "./play";
+import { Sizes } from "./Sizes";
 
 /** closed: 닫힌 상자, open: 흔들어 연 상자, day: 다음에 드리는 날까지 넘긴 뒤, 그다음은 새로 산 상자를 부은 뒤 */
 type Step = "closed" | "open" | "day" | Buy;
@@ -21,6 +22,7 @@ type Say = { title: string; lead: string };
 /** 누구의 상자인지: 보기로 둔 것, 이 휴대폰에 적어 둔 우리 집 것, 식구가 단톡방에 보낸 우리 집 것, 식구가 보낸 보기 */
 type Whose = "sample" | "ours" | "sent" | "shown";
 const LEAD: Record<Whose, string> = { sample: "지난번 것이 남았을지 모릅니다.", ours: "적어 두신 우리 집 상자입니다.", sent: "식구가 단톡방에 보낸 상자입니다.", shown: "식구가 보기로 보낸 상자입니다." };
+const CUT = "받은 주소가 잘려 식구가 보낸 상자를 못 열었습니다.";
 const SAID: Record<Sent, string> = { sent: "보냈습니다. 식구가 열면 똑같은 상자가 나옵니다.", copied: "글과 주소를 복사했습니다. 단톡방에 붙여 넣으세요.", stopped: "", failed: "복사하지 못했습니다. 주소창의 주소를 길게 눌러 보내 주세요." };
 
 type Props = {
@@ -50,8 +52,10 @@ export function Shake({ dose, gift, ahead, week, top, now: built }: Props) {
   /** 열어 둔 화면에서 식구가 보낸 다른 상자를 누르면 새로 연다 */
   const [turn, setTurn] = useState(0);
   const [hand, setHand] = useState(false);
-  /** 화면을 누르지 않고 흔들기부터 해서 아직 소리가 안 나는지 */
-  const [mute, setMute] = useState(false);
+  /** 흔들었는데 소리가 안 났으면 그 까닭 */
+  const [mute, setMute] = useState<Hush>("");
+  /** 식구가 보낸 주소가 잘려 그 상자를 못 열었는지 */
+  const [cut, setCut] = useState(false);
   /** 아이폰이 물었을 때 움직임을 쓰지 말라고 했는지 */
   const [barred, setBarred] = useState(false);
   const play = useRef<Play | null>(null);
@@ -69,6 +73,7 @@ export function Shake({ dose, gift, ahead, week, top, now: built }: Props) {
     const [day, was, born] = [today(), savedLeft(), savedBirth()];
     const sent = boxFrom(window.location.hash, day);
     const g = sent ?? was ?? sample(dose, day);
+    setCut(!sent && /^#s(=|$)/.test(window.location.hash));
     setNow(day);
     setBirth(born);
     setWhose(sent && !(was && codeOfBox(was) === codeOfBox(sent)) ? (isGuess(window.location.hash) ? "shown" : "sent") : was ? "ours" : "sample");
@@ -78,9 +83,10 @@ export function Shake({ dose, gift, ahead, week, top, now: built }: Props) {
     p.fill(left, all);
     p.onShaken = () => {
       setHand(p.sensing && !p.calm);
-      setMute(!p.heard);
+      setMute(p.hush);
       setStep((s) => (s === "closed" ? "open" : s));
     };
+    p.onFit = () => setLift((was) => (was ? Math.max(18, p.peak()) : 0));
     play.current = p;
     setStep("closed");
     setBusy(false);
@@ -88,9 +94,15 @@ export function Shake({ dose, gift, ahead, week, top, now: built }: Props) {
     setCount("");
     setNote("");
     const again = () => setTurn((n) => n + 1);
+    // 열어 둔 채 날이 바뀌었으면 돌아왔을 때 오늘 남은 만큼 다시 채운다
+    const back = () => document.visibilityState === "visible" && today() !== day && again();
     window.addEventListener("hashchange", again);
+    window.addEventListener("pageshow", back);
+    document.addEventListener("visibilitychange", back);
     return () => {
       window.removeEventListener("hashchange", again);
+      window.removeEventListener("pageshow", back);
+      document.removeEventListener("visibilitychange", back);
       p.destroy();
     };
   }, [dose, turn]);
@@ -108,18 +120,23 @@ export function Shake({ dose, gift, ahead, week, top, now: built }: Props) {
     setBarred(ok === false && window.matchMedia("(pointer: coarse)").matches);
     setHand(!!play.current?.sensing && !play.current.calm);
   }
+  /** 화면을 아래로 밀어 둔 채 단추를 눌렀으면 상자가 보이는 데까지만 올린다. 안 보이는 상자는 움직이지 않는다 */
+  const show = () => tray.current?.scrollIntoView({ block: "nearest", behavior: play.current?.calm ? "auto" : "smooth" });
   /** 아이폰은 처음 누르면 움직임을 써도 되는지 묻는다. 창 뒤에서 상자가 먼저 열리지 않게 답을 듣고 나서 흔든다 */
   async function start() {
+    show();
     if (step === "closed") setBusy(true);
     // 허락 창이 답을 돌려주지 않는 브라우저에서도 상자는 열린다. 늦게라도 답하면 한 번 더 흔든다
     const asked = allow().then(() => true);
     const quick = await Promise.race([asked, new Promise<false>((go) => setTimeout(() => go(false), 8000))]);
     play.current?.shake();
     if (!quick) void asked.then(() => play.current?.shake());
+    setTimeout(() => setMute(play.current?.hush ?? ""), 900);
     if (step !== "closed") return;
     setTimeout(() => (setStep("open"), setBusy(false)), 900);
   }
   function untilNext() {
+    show();
     setNote("");
     const n = box.next!;
     setBusy(true);
@@ -131,6 +148,7 @@ export function Shake({ dose, gift, ahead, week, top, now: built }: Props) {
     );
   }
   function buy(how: Buy) {
+    show();
     setNote("");
     const p = play.current;
     const { added, total } = after(box, given, how, kids);
@@ -195,22 +213,22 @@ export function Shake({ dose, gift, ahead, week, top, now: built }: Props) {
   const how = step === "each" || step === "one" || step === "rest" ? step : null;
   const say: Say =
     step === "closed"
-      ? { title: "엄마 댁 홍삼, 사기\u00a0전에 흔들어\u00a0보세요", lead: `${LEAD[whose]} 단추를 누르고 휴대폰을 흔들면 남은 만큼 소리가 납니다.` }
+      ? { title: "엄마 댁 홍삼, 사기\u00a0전에 흔들어\u00a0보세요", lead: `${cut ? CUT : LEAD[whose]} 단추를 누르고 휴대폰을 흔들면 남은 만큼 소리가 납니다.` }
       : step === "open" ? shaken(box, given, now) : step === "day" ? arrived(box, given) : poured(box, given, how!, kids);
   const seen = step === "closed" || step === "open" ? box.left : step === "day" ? box.next!.left : after(box, given, how!, kids).total;
   /** 하나만 더해도 넘칠 때는 다른 선물을 먼저 권한다 */
   const over = lift > 0;
   const mom = step === "each" || over ? { mood: "blank", says: MOM.all } : step === "one" ? { mood: "smile", says: MOM.mine } : step === "rest" ? { mood: "smile", says: "이번엔 뭐니?" } : { mood: step === "day" && box.next!.left > 0 ? "side" : "smile", says: "" };
   const again = <button type="button" className="main" onClick={() => buy("each")} disabled={busy}>{busy ? "들고 오는 중" : `${josa(COUNT[kids]!, "이", "가")} 또 사 오면?`}</button>;
-  const sizes = sizeLine(dose);
   const day = box.next?.name ?? "";
 
   return (
     <section className="shake" data-step={step} data-full={step === "each" || over || undefined} data-busy={busy || undefined} onClickCapture={(e) => {
-      if (!(e.target as Element).closest("button")) return;
+      // 소리가 막혀 있을 때는 단추가 아닌 데를 눌러도 켠다
+      if (!(e.target as Element).closest(mute ? "section" : "button") || (e.target as Element).closest("a")) return;
       // 자판이나 화면을 읽어 주는 기기로 눌렀을 때만 초점을 옮긴다
       pressed.current = e.detail === 0;
-      setMute(false);
+      setMute("");
       void allow();
     }}>
       {top}
@@ -260,8 +278,9 @@ export function Shake({ dose, gift, ahead, week, top, now: built }: Props) {
         <span role="status">{note}</span>
         {note ? null
           : step === "closed" ? "소리를 켜 두세요. 상자를 손가락으로 잡고 흔들어도 됩니다."
-          : mute ? "화면을 한 번 누르고 다시 흔들면 소리도 납니다."
-          : step === "open" ? <>{sizes ?? "답에 상자 크기가 없는 주라 제조사 상품의 30포로 셌습니다."} {sizes && <From slug={PARENTS} week={week} />}{hand ? " 휴대폰을 기울이면 한쪽으로 쏠립니다." : barred && " 휴대폰의 움직임을 쓰지 못하니 상자를 손가락으로 잡고 흔들어 보세요."}</>
+          : mute === "tap" ? "상자를 한 번 누르고 다시 흔들면 소리도 납니다."
+          : mute === "late" ? "소리를 아직 받지 못했습니다. 조금 뒤에 다시 흔들어 보세요."
+          : step === "open" ? <>{sizeLine(dose) ? <Sizes dose={dose} week={week} /> : given.pack === MAKER_PACK ? "답에 상자 크기가 없는 주라 제조사 상품의 30포로 셌습니다." : howLine(given)}{hand ? " 휴대폰을 기울이면 한쪽으로 쏠립니다." : barred && " 휴대폰의 움직임을 쓰지 못하니 상자를 손가락으로 잡고 흔들어 보세요."}</>
           : step === "day" ? howLine(given)
           : ahead ? <>엄마 선물을 물으면 {ahead} <From slug={PARENTS} week={week} /></> : howLine(given)}
       </p>

@@ -12,7 +12,7 @@ import { bulk, WEEK } from "./fixture.mjs";
 
 const { shown } = vi.hoisted(() => ({ shown: { book: null as unknown } }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
-vi.mock("@/lib/genrank", () => ({ giftBook: async () => shown.book, weeksOf: async () => [] }));
+vi.mock("@/lib/genrank", () => ({ giftBook: async () => shown.book, sizesOf: async (b: { dose?: unknown }) => b.dose ?? null, weeksOf: async () => [] }));
 
 const NOW = "2026-12-25";
 const said = (...packs: [number, string][]): Dose => ({ read: 12, answers: 11, lines: [], packs: packs.map(([count, ai]) => ({ slug: HEALTH, ai, text: "", count })) });
@@ -61,6 +61,10 @@ describe("흔들고 나서 하는 말", () => {
     const two = chuseok({ pack: 100, eaters: 2 });
     expect(boxOf(two, null, NOW)).toMatchObject({ left: 118, next: { left: 30 } });
     expect(howLine(two)).toContain("두 분이");
+  });
+  test("마지막 포가 다음 명절 바로 앞날이면 0일이 빈다고 하지 않는다", () => {
+    const g: Given = { day: "seol", date: "2027-02-07", boxes: 3, pack: 30, eaters: 1 };
+    expect(arrived(boxOf(g, null, "2027-02-10"), g).lead).toBe("바로 앞날인 5월 7일이 마지막 포입니다.");
   });
   test("하나만 사도 넘치면 닫힌다고 하지 않는다", () => {
     const g = chuseok({ date: "2026-12-24", day: "other", boxes: 1, pack: 50 });

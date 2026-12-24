@@ -5,12 +5,14 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { Weeks } from "@/components/Weeks";
 import { shelfOf } from "@/components/Stage";
 import { caught, doorBy, doorLine, pullable, restOf, spare } from "@/lib/door";
-import { weeksOf } from "@/lib/genrank";
+import { sizesOf, weeksOf } from "@/lib/genrank";
 import { caseList } from "@/lib/odds";
 import { blockOf, clashing, newPlan, takenBy, type Plan } from "@/lib/plan";
+import { HEALTH } from "@/lib/questions";
+import { sample, sizeLine } from "@/lib/shake";
 import { toQuestion, type RawResults } from "@/lib/shape";
 import { gist, heardIn, piled, type Piled } from "@/lib/story";
-import type { Question } from "@/lib/types";
+import type { Book, Question } from "@/lib/types";
 import { questionVerdict } from "@/lib/verdict";
 import { tally, weekLine, weekOf, weeksLine, type Week } from "@/lib/weeks";
 import { past, results, WEEK } from "./fixture.mjs";
@@ -177,6 +179,35 @@ describe("아홉 주의 장롱", () => {
       vi.setSystemTime(Date.now() + 61_000);
       expect(await weeksOf(MOM, WEEK)).toHaveLength(8);
       expect(asked).not.toContain("2026-12-06");
+    });
+
+    describe("흔들어 볼 상자의 크기", () => {
+      // 앞 시험에서 한도를 넘겨 쉬는 시간이 지난 뒤로
+      beforeEach(() => void vi.setSystemTime(Date.now() + 600_000));
+      const NOW = "2027-01-05";
+      const pack = (count: number) => ({ slug: HEALTH, ai: "Claude", text: "", count });
+      const book = (...counts: number[]): Book => ({ week: "2027-01-03", questions: [], dose: { read: 12, answers: 11, lines: [], packs: counts.map(pack) } });
+      const told = (week: string, text: string) => ({ ...results(SLUG), week_start: week, question: { ...results(SLUG).question, slug: HEALTH }, responses: results(SLUG).responses.slice(0, 1).map((r) => ({ ...r, response_text: text })) });
+
+      test("이번 주 상자로 아직 남아 있으면 지난 주를 묻지 않는다", async () => {
+        serve(gone);
+        const now = book(30, 50);
+        expect(await sizesOf(now, NOW)).toBe(now.dose);
+        expect(asked).toEqual([]);
+      });
+      test("이번 주에 작은 상자만 나와 다 떨어졌으면, 남아 있을 상자가 나온 가장 가까운 주를 찾아 그 주를 적는다", async () => {
+        serve((w) => (w === "2026-12-20" ? Response.json(told(w, "정관장 에브리타임 50포 세트가 무난해요.")) : w === "2026-12-27" ? Response.json(told(w, "정관장 에브리타임 30포가 무난해요.")) : gone()));
+        const got = await sizesOf(book(30), NOW);
+        expect(asked).toEqual(["2026-12-27", "2026-12-20"]);
+        expect(sample(got, NOW)).toMatchObject({ pack: 50, boxes: 3, day: "chuseok" });
+        expect(sizeLine(got)).toMatch(/^30포 상자는 Claude, 50포 상자는 12월 20일 주의 \S+ 답에 나온 크기입니다\.$/);
+      });
+      test("지난 주를 못 받으면 이번 주 것만으로 보여 준다", async () => {
+        serve(() => Response.json({ code: "RATE_LIMITED" }, { status: 429 }));
+        const now = book(30);
+        expect(await sizesOf(now, NOW)).toBe(now.dose);
+        expect(asked).toHaveLength(1);
+      });
     });
   });
 });

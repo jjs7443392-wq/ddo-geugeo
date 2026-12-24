@@ -21,6 +21,9 @@ export function sample(dose: Dose | null | undefined, now: string, kids = START.
   return { ...base, pack };
 }
 
+/** 오늘 남은 포가 없는 상자인지 */
+export const empty = (g: Given, now: string) => leftOf(g, now).left === 0;
+
 /** 가장 가까이 지난 명절. 생신은 적어 두었을 때만 */
 export function latest(birth: Birth | null, now: string): { day: Day; date: string } {
   const past = ORDER.flatMap((day) => {
@@ -76,7 +79,8 @@ export function shaken(b: Box, g: Given, now: string): { title: string; lead: st
 export function arrived(b: Box, g: Given): { title: string; lead: string } {
   const n = b.next!;
   if (n.left > 0) return { title: `${n.name}\u00a0아침에도 ${n.left}포가 남습니다`, lead: `오늘부터 ${n.days}일 동안 하루 ${g.eaters > 1 ? "두 포" : "한 포"}씩 드신 뒤입니다.` };
-  return { title: `${n.name}\u00a0전에 다 드십니다`, lead: `${koreanDate(b.last)}이 마지막 포이고, ${n.name}까지 ${Math.max(0, daysBetween(b.last, n.date) - 1)}일은 홍삼이 없습니다.` };
+  const bare = daysBetween(b.last, n.date) - 1;
+  return { title: `${n.name}\u00a0전에 다 드십니다`, lead: bare > 0 ? `${koreanDate(b.last)}이 마지막 포이고, ${n.name}까지 ${bare}일은 홍삼이 없습니다.` : `바로 앞날인 ${koreanDate(b.last)}이 마지막 포입니다.` };
 }
 /** 새로 산 것을 부은 뒤 */
 export function poured(b: Box, g: Given, buy: Buy, kids: number): { title: string; lead: string; over: boolean } {
@@ -91,11 +95,14 @@ export function poured(b: Box, g: Given, buy: Buy, kids: number): { title: strin
   return { title: over ? `${total}포, 상자가 안\u00a0닫힙니다` : `한꺼번에 ${total}포가 됩니다`, lead: `${day}에 ${josa(COUNT[kids]!, "이", "가")} 또 ${added}포를 더하면 ${until}`, over };
 }
 
-/** 상자 옆에 적는 크기의 출처: "50포 상자는 ChatGPT, 30포 상자는 Claude 답에 나왔습니다." */
+/** 상자 옆에 적는 크기의 출처: "30포 상자는 Claude, 50포 상자는 ChatGPT 답에 나온 크기입니다." 지난 주의 답에서 읽은 것에는 그 주를 붙인다 */
 export function sizeLine(dose: Dose | null | undefined): string | null {
   const said = packsSaid(dose);
   if (!said.length) return null;
-  return `${said.map((p) => `${p.count}포 상자는 ${p.ais.join(", ")}`).join(", ")} 답에 나온 크기입니다.`;
+  return `${said.map((p) => {
+    const old = dose!.packs.find((d) => d.count === p.count)?.week;
+    return `${p.count}포 상자는 ${old ? `${koreanDate(old)} 주의 ` : ""}${p.ais.join(", ")}`;
+  }).join(", ")} 답에 나온 크기입니다.`;
 }
 /** 화면 아래에 적는 세는 법 */
 export const howLine = (g: Given) => `${g.eaters > 1 ? "두 분이 하루 한 포씩" : "하루 한 포씩"} 드신다고 치고 셌습니다. 셈한 날이지 실제로 드신 날은 아닙니다.`;

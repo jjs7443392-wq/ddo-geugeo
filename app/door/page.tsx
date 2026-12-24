@@ -53,7 +53,7 @@ export default async function Door() {
             )}
           </section>
         )}
-        {rounds[0] && <Weeks list={weeks} slug={rounds[0].q} week={week} />}
+        {rounds[0] && <Weeks list={weeks} slug={PARENTS} week={week} />}
         {talk && <Nobody reading={talk} questions={questions.map(({ slug, text }) => ({ slug, text }))} week={week} />}
       </main>
       <Foot week={week} />

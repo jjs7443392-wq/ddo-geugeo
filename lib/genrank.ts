@@ -1,8 +1,10 @@
 import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import { addDays, today } from "./dates";
-import { GIFT_SLUGS } from "./questions";
-import { sound, toBook, toQuestion, toTrails, type RawHistory, type RawResults } from "./shape";
+import { readDose, type Dose, type Pack } from "./dose";
+import { GIFT_SLUGS, HEALTH } from "./questions";
+import { empty, sample } from "./shake";
+import { aiLabel, sound, toBook, toQuestion, toTrails, type RawHistory, type RawResults } from "./shape";
 import type { Book, Question, Trails } from "./types";
 import { weekOf, WEEKS, type Week } from "./weeks";
 
@@ -160,14 +162,20 @@ export const trailsOf = cache(async (slug: string, week: string): Promise<Trails
   }
 });
 
+/** 지난 한 주의 답. 그 주에 이 질문을 재지 않았으면(404) null */
+async function past(slug: string, week: string): Promise<RawResults | null> {
+  const raw = await read<RawResults>(`/questions/${encodeURIComponent(slug)}/results`, { week }).catch((error: unknown) => {
+    if (error instanceof GenRankError && error.status === 404) return null;
+    throw error;
+  });
+  return raw && sound(raw) && raw.week_start === week ? raw : null;
+}
+
 /** 지난 주의 답을 센 것. 세는 법을 고치면 열쇠의 번호를 올려야 옛 셈이 남지 않는다. 한 번 끝난 주는 바뀌지 않으므로 오래 둔다. 그 주에 이 질문을 재지 않았으면(404) 그것도 적어 둔다. */
 const loadWeek = unstable_cache(
   async (slug: string, week: string): Promise<Week | null> => {
-    const raw = await read<RawResults>(`/questions/${encodeURIComponent(slug)}/results`, { week }).catch((error: unknown) => {
-      if (error instanceof GenRankError && error.status === 404) return null;
-      throw error;
-    });
-    return raw && sound(raw) && raw.week_start === week ? weekOf(toQuestion(raw), week) : null;
+    const raw = await past(slug, week);
+    return raw && weekOf(toQuestion(raw), week);
   },
   ["week-3"],
   { revalidate: HOUR * 24 * 120 },
@@ -191,4 +199,36 @@ export const weeksOf = cache(async (q: Question, week: string): Promise<Week[]> 
     }
   }
   return out;
+});
+
+/** 지난 주의 건강 선물 답에 나온 홍삼 상자. 읽는 법은 이번 주와 같다 */
+const loadPacks = unstable_cache(
+  async (week: string): Promise<Pack[]> => {
+    const raw = await past(HEALTH, week);
+    return raw ? readDose([raw], aiLabel).packs.map((p) => ({ ...p, week })) : [];
+  },
+  ["packs-1"],
+  { revalidate: HOUR * 24 * 120 },
+);
+/** 이만큼 앞 주까지 찾아본다 */
+const PACK_WEEKS = 4;
+
+/**
+ * 흔들어 볼 상자의 크기. 이번 주 답에 작은 상자만 나왔거나 크기가 없어, 셋이 드렸어도 벌써 다 드셨을 때만
+ * 아직 남아 있을 상자가 나온 가장 가까운 주를 찾아 더한다. 더한 것에는 그 주를 적어 화면에서 이번 주 답과 섞이지 않게 한다.
+ */
+export const sizesOf = cache(async (book: Book, now: string): Promise<Dose | null> => {
+  const dose = book.dose ?? null;
+  if (!empty(sample(dose, now), now)) return dose;
+  for (let i = 1; i <= PACK_WEEKS; i++) {
+    try {
+      const old = await loadPacks(addDays(book.week, -7 * i));
+      const more = { ...(dose ?? { read: 0, answers: 0, lines: [] }), packs: [...(dose?.packs ?? []), ...old.filter((p) => !dose?.packs.some((d) => d.count === p.count))] };
+      if (!empty(sample(more, now), now)) return more;
+    } catch (error) {
+      console.error("지난 주의 상자 크기를 읽지 못함", (error as Error).message);
+      break;
+    }
+  }
+  return dose;
 });
