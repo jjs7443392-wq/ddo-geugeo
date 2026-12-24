@@ -3,6 +3,8 @@ import { add, eat, MOST, pileOf, pullOf, step, type Pile, type Tray } from "@/li
 
 /** 한 걸음은 1/120초. G는 휴대폰을 똑바로 세웠을 때 한 걸음에 붙는 빠르기(px) */
 const [TICK, G, MOST_PULL] = [1000 / 120, 0.16, 1.3];
+/** 손을 멈추고 이만큼(ms) 지나면 막대를 가라앉히기 시작하고, 이만큼 지나면 소리도 그리기도 멈춘다 */
+const [COOL, STOP] = [600, 2400];
 /** 상자 그림에서 안쪽이 차지하는 자리. 그림을 바꾸면 여기만 고친다 */
 const IN = { side: 0.062, top: 0.05, floor: 0.075 };
 /** 막대 색: 밝은 곳, 바탕, 어두운 곳, 끈 */
@@ -24,6 +26,8 @@ export class Play {
   private raf = 0;
   private clock = 0;
   private owed = 0;
+  /** 마지막으로 흔들거나 기울이거나 부은 뒤로 지난 시간(ms) */
+  private rest = STOP;
   /** 쏠리는 쪽. 기울이지 않으면 아래 */
   private pull = { x: 0, y: G };
   /** 상자가 밀린 자리와 바로 앞 걸음의 자리 */
@@ -54,7 +58,7 @@ export class Play {
     this.ruler.observe(parts.canvas);
     this.eye = new IntersectionObserver(([e]) => {
       this.seen = !!e?.isIntersecting;
-      if (this.seen) this.wake();
+      if (this.seen) this.wake(COOL);
     });
     this.eye.observe(parts.canvas);
     window.addEventListener("devicemotion", this.tilt);
@@ -90,7 +94,7 @@ export class Play {
     p.len *= k;
     p.r *= k;
     this.dye();
-    this.wake();
+    this.wake(COOL);
   }
 
   /** 남은 포를 상자에 눕혀 둔다. all: 상자에 꽉 차는 수 */
@@ -99,9 +103,9 @@ export class Play {
     this.jobs = [];
     if (!this.box.w) return;
     this.pile = pileOf(this.box, left, all);
-    for (let i = 0; i < 240; i++) step(this.pile, this.box, 0, G);
+    for (let i = 0; i < 240; i++) step(this.pile, this.box, 0, G, i / 240);
     this.dye();
-    this.wake();
+    this.wake(COOL);
   }
   /** 막대 그림을 크기에 맞게 미리 그려 둔다 */
   private dye() {
@@ -138,7 +142,7 @@ export class Play {
   allow(): Promise<boolean> {
     (this.sound ??= rattle(this.bytes)).wake();
     const Motion = window.DeviceMotionEvent as unknown as { requestPermission?: () => Promise<string> } | undefined;
-    if (this.calm || !Motion?.requestPermission) return Promise.resolve(true);
+    if (!Motion?.requestPermission) return Promise.resolve(true);
     // 아이폰이 아직 누른 것으로 치지 않았으면 다음에 누를 때 다시 묻는다
     return (this.asked ??= Motion.requestPermission().then((said) => said !== "denied", () => ((this.asked = null), true)));
   }
@@ -159,19 +163,22 @@ export class Play {
   }
   private tilt = (e: DeviceMotionEvent) => {
     const a = e.accelerationIncludingGravity;
-    if (a?.x == null || a.y == null || this.calm) return;
+    if (a?.x == null || a.y == null) return;
     this.sensing = true;
+    const force = Math.abs(Math.hypot(a.x, a.y, a.z ?? 0) - 9.8);
+    if (force > 5) this.tire(force);
+    // 움직임을 줄여 달라고 한 휴대폰: 흔들면 소리는 내되 막대를 기울이지는 않는다
+    if (this.calm) return force > 5 ? this.shake(250) : undefined;
     // iOS 16.4 전에는 screen.orientation이 없다
     const turn = window.screen.orientation?.angle ?? (window as unknown as { orientation?: number }).orientation ?? 0;
     const { gx, gy } = pullOf(a.x, a.y, APPLE(), (turn + 360) % 360);
     const far = (v: number) => Math.max(-MOST_PULL, Math.min(MOST_PULL, (v / 9.8) * G * 1.6));
     const next = { x: far(gx), y: far(gy) };
-    const force = Math.abs(Math.hypot(a.x, a.y, a.z ?? 0) - 9.8);
-    if (force > 5) this.tire(force);
-    // 가만히 들고 있을 때의 잔떨림으로는 깨우지 않는다
-    if (Math.hypot(next.x - this.pull.x, next.y - this.pull.y) > G * 0.09) {
+    // 가만히 들고 있을 때의 잔떨림으로는 깨우지 않고, 천천히 기울일 때는 구르되 곧 가라앉게 한다
+    const turned = Math.hypot(next.x - this.pull.x, next.y - this.pull.y);
+    if (turned > G * 0.09) {
       this.pull = next;
-      this.wake();
+      this.wake(turned > G * 0.5 || force > 2 ? 0 : COOL);
     }
   };
   private tire(force: number) {
@@ -205,7 +212,7 @@ export class Play {
     const [p, b] = [this.pile, this.box];
     if (!p) return;
     for (let i = 0; i < job.many; i++) this.one(job.kind, p, i);
-    for (let i = 0; i < 900; i++) step(p, b, 0, G);
+    for (let i = 0; i < 900; i++) step(p, b, 0, G, i / 900);
     this.draw();
   }
   /** 상자에 막대가 다 못 들어가 덜 그렸으면, 실제로 남은 수가 그린 수보다 적어질 때부터 뺀다 */
@@ -219,16 +226,17 @@ export class Play {
     const wide = b.x1 - b.x0;
     add(p, b.x0 + wide * (0.5 + 0.3 * Math.sin(i * 2.399)), -p.len * (0.4 + (i % 3) * 0.35), Math.sin(i * 1.7) * 0.9, 1);
   }
-  /** 새로 온 것 가운데 이만큼만 남기고 치운다. 모자라면 채운다 */
-  keep(fresh: number) {
+  /** 새로 온 것 가운데 이만큼만 남기고 치운다. 모자라면 채운다. over: 그래도 넘치면 뚜껑을 닫지 않는다 */
+  keep(fresh: number, over: boolean) {
     this.count.fresh = fresh;
     this.jobs = [];
     if (!this.pile) return;
     this.pile = pileOf(this.box, this.count.left + fresh, this.count.all);
+    this.pile.lid = !over;
     for (let i = 0; i < Math.min(fresh, this.pile.n); i++) this.pile.kind[this.pile.n - 1 - i] = 1;
-    for (let i = 0; i < 240; i++) step(this.pile, this.box, 0, G);
+    for (let i = 0; i < 240; i++) step(this.pile, this.box, 0, G, i / 240);
     if (this.calm) this.draw();
-    this.wake();
+    this.wake(COOL);
   }
   /** 뚜껑이 얹힐 높이(상자 테두리에서 위로 px). 막대가 테두리보다 낮으면 0 */
   peak(): number {
@@ -239,17 +247,15 @@ export class Play {
     // 뚜껑이 위의 글을 가리지 않는 데까지만
     return Math.min(b.rim - top, b.rim + this.parts.canvas.offsetTop - 34);
   }
-  close() {
-    if (this.pile) this.pile.lid = true;
-    this.wake();
-  }
   knock() {
     this.sound?.hit(0.9);
     navigator.vibrate?.(14);
   }
 
-  private wake() {
+  /** rest: 0이면 방금 흔든 것으로, COOL이면 곧 가라앉을 것으로 친다 */
+  private wake(rest = 0) {
     if (this.pile) this.pile.still = 0;
+    this.rest = Math.min(this.rest, rest);
     if (!this.raf && this.seen) {
       this.clock = 0;
       this.raf = requestAnimationFrame(this.run);
@@ -261,21 +267,29 @@ export class Play {
     if (!p) return;
     this.owed += this.clock ? Math.min(50, now - this.clock) : TICK * 2;
     this.clock = now;
-    let loud = 0;
-    for (; this.owed >= TICK; this.owed -= TICK) loud = Math.max(loud, this.move(p));
-    if (loud > 0.1) {
-      this.sound?.hit(loud);
+    let [loud, many] = [0, 0];
+    for (; this.owed >= TICK; this.owed -= TICK) {
+      loud = Math.max(loud, this.move(p));
+      many += p.knocks;
+    }
+    loud *= 1 - this.cool;
+    if (many && loud > 0.1) {
+      this.sound?.hit(loud, many, Math.min(1, p.n / this.count.all));
       if (loud > 0.6 && now - this.buzz > 90) {
         this.buzz = now;
         if (this.sound) navigator.vibrate?.(Math.round(6 + loud * 8));
       }
     }
-    const busy = this.jobs.length > 0 || this.auto > 0 || p.still < 24 || Math.abs(this.at.x - this.aim.x) + Math.abs(this.at.y - this.aim.y) > 0.3;
+    const busy = this.jobs.length > 0 || this.auto > 0 || (p.still < 24 && this.rest < STOP) || Math.abs(this.at.x - this.aim.x) + Math.abs(this.at.y - this.aim.y) > 0.3;
     if (!this.calm || !busy) this.draw();
     if (busy && this.seen) this.raf = requestAnimationFrame(this.run);
   };
+  private get cool() {
+    return Math.max(0, Math.min(1, (this.rest - COOL) / 900));
+  }
   private move(p: Pile): number {
     const { at, aim } = this;
+    this.rest += TICK;
     if (this.auto > 0) {
       this.auto -= TICK;
       const t = this.auto / 1000;
@@ -283,6 +297,7 @@ export class Play {
       aim.x = Math.sin(t * 29) * 30 * soft;
       aim.y = Math.cos(t * 21) * 11 * soft;
       if (this.auto <= 0) aim.x = aim.y = 0;
+      this.rest = 0;
     }
     // 상자는 용수철로 매단 듯 따라오고, 막대는 상자가 밀린 만큼 반대로 쏠린다
     const [ax, ay] = [(aim.x - at.x) * 0.09 - at.vx * 0.3, (aim.y - at.y) * 0.09 - at.vy * 0.3];
@@ -292,12 +307,14 @@ export class Play {
     at.y += at.vy;
     if (!this.calm) this.parts.mover.style.transform = Math.abs(at.x) + Math.abs(at.y) < 0.05 ? "" : `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) rotate(${(at.x * 0.07).toFixed(2)}deg)`;
     const far = (v: number) => Math.max(-MOST_PULL, Math.min(MOST_PULL, v));
+    if (Math.abs(ax) + Math.abs(ay) > 0.25) this.rest = 0;
     if (this.auto <= 0 && Math.abs(ax) > 0.35) this.tire(Math.abs(ax) * 3);
     const [job] = this.jobs;
     if (job && (job.wait -= TICK) <= 0) {
       job.wait += job.every;
       if (job.at < job.many) {
         this.one(job.kind, p, job.at);
+        this.rest = 0;
         job.at++;
         job.tell?.(job.at);
       } else if (job.kind === "eat" || p.still > 6 || (job.at += 0.25) > job.many + 40) {
@@ -305,7 +322,7 @@ export class Play {
         job.done?.();
       }
     }
-    return Math.min(1, step(p, this.box, far(this.pull.x - ax), far(this.pull.y - ay)) / (p.r * 1.7));
+    return Math.min(1, step(p, this.box, far(this.pull.x - ax), far(this.pull.y - ay), this.cool) / (p.r * 1.7));
   }
   private draw() {
     const [b, p, s] = [this.brush, this.pile, this.dots];

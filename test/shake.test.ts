@@ -5,7 +5,7 @@ import Home from "@/app/page";
 import type { Dose } from "@/lib/dose";
 import type { Given } from "@/lib/hongsam";
 import { HEALTH } from "@/lib/questions";
-import { after, arrived, boxFrom, boxNote, boxOf, codeOfBox, howLine, latest, nextOf, poured, sample, shaken, sizeLine } from "@/lib/shake";
+import { after, arrived, boxFrom, boxNote, boxOf, codeOfBox, howLine, isGuess, latest, nextOf, poured, sample, shaken, sizeLine } from "@/lib/shake";
 import { toBook } from "@/lib/shape";
 import { add, eat, MOST, pileOf, pullOf, sizeFor, step, type Pile, type Tray } from "@/lib/sticks";
 import { bulk, WEEK } from "./fixture.mjs";
@@ -84,6 +84,10 @@ describe("단톡방에 보내는 상자", () => {
   test("보낸 상자를 열면 그대로 나온다", () => {
     for (const g of [chuseok(), chuseok({ day: "other", date: "2026-12-01", boxes: 1, pack: 100, eaters: 2 })]) expect(boxFrom(codeOfBox(g), NOW)).toEqual(g);
   });
+  test("보기로 둔 상자를 보내면 보기라는 표시가 따라간다", () => {
+    const code = codeOfBox(chuseok(), true);
+    expect([boxFrom(code, NOW), isGuess(code), isGuess(codeOfBox(chuseok()))]).toEqual([chuseok(), true, false]);
+  });
   test("앞날이거나, 없는 날이거나, 있을 수 없는 크기면 열지 않는다", () => {
     for (const bad of ["", "#s=", "#s=chuseok.2027-01-01.3.50.1", "#s=chuseok.2026-13-45.3.50.1", "#s=chuseok.2026-09-25.3.31.1", "#s=chuseok.2026-09-25.0.50.1", "#s=chuseok.2026-09-25.5.50.1", "#s=chuseok.2026-09-25.3.50.3", "#s=<b>.2026-09-25.3.50.1"]) expect(boxFrom(bad, NOW)).toBeNull();
   });
@@ -113,6 +117,21 @@ describe("상자 안의 막대", () => {
       expect(run(p, 260, (i) => Math.sin(i / 4) * 1.2)).toBeGreaterThan(0.5);
       expect([p.n, outside(p)]).toEqual([left, 0]);
     }
+  });
+  test("흔들던 손이 멈추면 꽉 찬 상자도 조용해지고, 흔들 때는 많이 남을수록 여러 곳이 부딪는다", () => {
+    const many = [15, 59, 150].map((left) => {
+      const p = pileOf(tray, left, 150, random());
+      run(p, 240);
+      let knocks = 0;
+      for (let i = 0; i < 120; i++) knocks += (step(p, tray, Math.sin(i / 4) * 1.2, 0.16), p.knocks);
+      for (let i = 0; i < 220; i++) step(p, tray, 0, 0.16, Math.min(1, i / 110));
+      let after = 0;
+      for (let i = 0; i < 60; i++) after += (step(p, tray, 0, 0.16, 1), p.knocks);
+      expect(after).toBeLessThan(knocks * 0.02);
+      return knocks;
+    });
+    expect(many[1]).toBeGreaterThan(many[0]! * 2);
+    expect(many[2]).toBeGreaterThan(many[1]! * 2);
   });
   test("처음 드린 만큼이면 거의 꽉 차고, 남은 만큼 낮아진다", () => {
     const high = [150, 59, 15].map((left) => {

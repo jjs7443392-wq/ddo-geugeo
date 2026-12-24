@@ -21,6 +21,8 @@ export type Pile = {
   /** 뚜껑. 흔드는 동안에는 닫혀 있고 새로 부을 때 열린다 */
   lid: boolean;
   still: number;
+  /** 이번 걸음에 소리가 날 만큼 세게 부딪은 곳의 수 */
+  knocks: number;
 };
 /** 한 번에 굴리는 막대의 최대 수. 넘치면 어차피 밖으로 쏟아진다 */
 export const MOST = 260;
@@ -35,7 +37,7 @@ export function sizeFor(tray: Tray, all: number): { len: number; r: number } {
 export function pileOf(tray: Tray, count: number, all: number, random: () => number = Math.random): Pile {
   const { len, r } = sizeFor(tray, all);
   const size = MOST * 2;
-  const p: Pile = { n: 0, x: new Float32Array(size), y: new Float32Array(size), px: new Float32Array(size), py: new Float32Array(size), kind: new Uint8Array(MOST), len, r, lid: true, still: 0 };
+  const p: Pile = { n: 0, x: new Float32Array(size), y: new Float32Array(size), px: new Float32Array(size), py: new Float32Array(size), kind: new Uint8Array(MOST), len, r, lid: true, still: 0, knocks: 0 };
   // 바닥부터 한 줄씩 가지런히 눕혀 둔다
   const [wide, tall] = [tray.x1 - tray.x0, r * 2.02];
   const each = Math.max(1, Math.floor(wide / (len + r * 2.1)));
@@ -75,6 +77,8 @@ export function eat(p: Pile): boolean {
   return top >= 0;
 }
 
+/** 가장 빠른 막대가 부딪는 힘에 대한 비. 이보다 약하게 스친 것은 소리로 치지 않는다 */
+export const LOUD = 0.3;
 const clamp = (v: number, lo: number, hi: number) => (v < lo ? lo : v > hi ? hi : v);
 /** 두 선분이 가장 가까운 자리. s와 t는 0에서 1 */
 const near = { s: 0, t: 0, dx: 0, dy: 0 };
@@ -102,9 +106,10 @@ const pairs = new Int32Array(24000);
 const speed = new Float32Array(MOST * 2);
 /**
  * 한 걸음(1/120초). gx와 gy는 한 걸음에 더해지는 빠르기(px).
+ * cool은 0에서 1: 흔들던 손이 멈춘 뒤 막대를 가라앉히는 힘이다. 이것이 없으면 꽉 찬 상자 속의 막대가 서로 밀며 끝없이 떤다.
  * 돌려주는 값은 이번 걸음에 부딪은 것 가운데 가장 센 것(0이면 조용함)이다.
  */
-export function step(p: Pile, tray: Tray, gx: number, gy: number): number {
+export function step(p: Pile, tray: Tray, gx: number, gy: number, cool = 0): number {
   const { x, y, px, py, r, len } = p;
   const [m, top] = [p.n * 2, r * 1.7];
   let moved = 0;
@@ -131,9 +136,14 @@ export function step(p: Pile, tray: Tray, gx: number, gy: number): number {
     }
   }
   let hit = 0;
+  p.knocks = 0;
+  const met = (force: number) => {
+    if (force > top * LOUD) p.knocks++;
+    if (force > hit) hit = force;
+  };
   for (let turn = 0; turn < 7; turn++) {
-    for (let q = 0; q < k; q += 2) hit = Math.max(hit, touch(p, pairs[q]!, pairs[q + 1]!, turn === 0));
-    for (let i = 0; i < m; i++) hit = Math.max(hit, wall(p, tray, i, turn === 0));
+    for (let q = 0; q < k; q += 2) met(touch(p, pairs[q]!, pairs[q + 1]!, turn === 0));
+    for (let i = 0; i < m; i++) met(wall(p, tray, i, turn === 0));
     if (!p.lid) for (let i = 0; i < p.n; i++) corner(p, tray, i);
     for (let i = 0; i < p.n; i++) {
       const [a, b] = [i * 2, i * 2 + 1];
@@ -151,7 +161,7 @@ export function step(p: Pile, tray: Tray, gx: number, gy: number): number {
     const v = Math.hypot(vx, vy);
     // 거의 멈춘 막대는 떨지 않고 멈추게 한다
     const most = speed[i]! * 0.96 + 0.02;
-    const keep = v > most ? most / v : v < 0.35 ? 0.86 : 1;
+    const keep = (v > most ? most / v : v < 0.35 ? 0.86 : 1) * (1 - 0.5 * cool);
     if (keep < 1) {
       px[i] = x[i]! - vx * keep;
       py[i] = y[i]! - vy * keep;

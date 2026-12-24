@@ -16,7 +16,7 @@ cp .env.example .env.local   # GENRANK_API_KEY에 키를 넣습니다: https://w
 npm run dev                  # http://localhost:3000
 ```
 
-Node.js 22 이상이 필요합니다. 키 없이 보려면 `npm run mock`을 켜 두고 `.env.local`에 `GENRANK_API_KEY=mock`과 `GENRANK_BASE_URL=http://localhost:4010`을 적습니다. 그때 나오는 이름은 모두 지어낸 것입니다. 시험은 `npm test`(339개), 타입 확인은 `npm run typecheck`입니다.
+Node.js 22 이상이 필요합니다. 키 없이 보려면 `npm run mock`을 켜 두고 `.env.local`에 `GENRANK_API_KEY=mock`과 `GENRANK_BASE_URL=http://localhost:4010`을 적습니다. 그때 나오는 이름은 모두 지어낸 것입니다. 시험은 `npm test`(341개), 타입 확인은 `npm run typecheck`입니다.
 
 휴대폰의 움직임은 https 주소에서만 읽을 수 있습니다. 내 컴퓨터에서 볼 때는 **흔들어 보기**를 누르거나 상자를 마우스로 잡고 흔듭니다.
 
@@ -26,7 +26,7 @@ Node.js 22 이상이 필요합니다. 키 없이 보려면 `npm run mock`을 켜
 2. **설까지 하루 한 포씩 드시면?**을 누르면 하루에 한 포씩 빠지면서 날짜가 넘어갑니다. 설 아침에도 15포가 남습니다.
 3. **셋이 또 사 오면?**을 누르면 새 막대가 쏟아져 상자 밖으로 넘치고, 뚜껑이 안 닫히고, 엄마가 "또 그거니?" 합니다. 165포, 7월 21일 치입니다.
 4. **한 사람만 사기**를 누르면 65포로 줄고 뚜껑이 닫힙니다. **내가 산다고 찜하기**로 이어지고, 단톡방에 보낼 글이 나옵니다. 식구가 그 주소를 열어 자기 것을 찜합니다. 가입은 없습니다.
-5. **우리 집으로 바꾸기**에서 언제 몇 상자를 드렸는지 누르면 우리 집 상자가 됩니다. **이 상자, 단톡방에 보내기**를 누르면 식구의 휴대폰에서도 같은 상자가 열립니다.
+5. **우리 집으로 바꾸기**에서 언제 몇 상자를 드렸는지 누르면 우리 집 상자가 되고, 바로 아래에 **이 상자, 단톡방에 보내기**가 나옵니다. 보내면 식구의 휴대폰에서도 같은 상자가 열립니다.
 6. 홍삼이 아닌 선물을 사려면 아래 칸에 이름을 적습니다. AI 몇 곳이 권했는지, 바꾼다면 무엇이 덜 겹치는지 보입니다.
 7. 더 보고 싶으면: [엄마 장롱](https://ddo-geugeo.vercel.app/door)에서는 AI 여섯 곳이 맨 먼저 권한 상자를 넣고 문을 닫아 봅니다. 홍삼 달력에서는 셋이 때마다 하나씩 사면 1년에 며칠 치인지 봅니다.
 
@@ -35,7 +35,7 @@ Node.js 22 이상이 필요합니다. 키 없이 보려면 `npm run mock`을 켜
 | 휴대폰에서 | 앱이 하는 일 | 코드 |
 |---|---|---|
 | 흔든다 | 움직임 감지로 읽은 힘을 상자 속 막대에 그대로 줍니다. 막대마다 따로 구르고 서로 부딪습니다 | [play.ts](components/play.ts), [sticks.ts](lib/sticks.ts) |
-| 듣는다 | 막대가 부딪을 때마다 나무 막대와 필통을 흔들어 녹음한 진짜 소리를 냅니다. 그래서 남은 포가 많을수록 빽빽하고, 0포면 조용합니다 | [rattle.ts](lib/rattle.ts) |
+| 듣는다 | 나무 막대와 필통을 흔들어 녹음한 진짜 소리를, 막대가 부딪은 세기와 한꺼번에 부딪은 곳의 수에 맞춰 냅니다. 그래서 남은 포가 많을수록 크고 빽빽하고, 0포면 조용합니다 | [rattle.ts](lib/rattle.ts) |
 | 손에 느낀다 | 세게 부딪으면 짧게 떨립니다(안드로이드) | [play.ts](components/play.ts) |
 | 기울인다 | 기울인 쪽이 아래가 되어 막대가 쏠립니다. 화면을 가로로 돌리거나 거꾸로 들어도 맞습니다 | [play.ts](components/play.ts) |
 | 움직임을 못 읽거나 허락하지 않았다 | 단추를 누르거나 손가락으로 상자를 잡고 흔듭니다. 남은 포와 소리는 같고, 기울여 쏠리는 것만 안 됩니다. 허락하지 않았으면 그렇게 하라고 화면에 적습니다 | [Shake.tsx](components/Shake.tsx) |
@@ -77,7 +77,7 @@ GenRank.com의 답을 이 앱이 센 것입니다.
 | 핵심 기능 | 흔들기 → 다음 명절까지 넘기기 → 셋이 사면 넘침 → 한 사람만 → 찜 → 단톡방에 보내기까지 단추 하나씩 이어집니다 | [Shake.tsx](components/Shake.tsx), [FamilyDesk.tsx](components/FamilyDesk.tsx) |
 | 디자인 | 엄마 방의 벽과 장판, 빨간 홍삼 상자, 뒤에서 내다보는 점토 엄마. 320×568에서도 글, 상자, 단추가 한 화면입니다 | [shake.css](app/shake.css), [휴대폰에서 잰 값](docs/phone.md) |
 | 검색 노출 | 질문과 선물마다 주소, 제목, 설명, 공유 그림이 따로 있고 본문이 첫 HTML에 들어 있습니다 | [q/[slug]](app/q/%5Bslug%5D/page.tsx), [g/[slug]](app/g/%5Bslug%5D/page.tsx), [sitemap.ts](app/sitemap.ts) |
-| GenRank.com 연결 | 숫자가 나오는 묶음마다 '12월 20일 주'처럼 잰 주를 적고, 그 수가 나온 GenRank.com 질문으로 잇습니다 | [From.tsx](components/From.tsx), [Evidence.tsx](components/Evidence.tsx) |
+| GenRank.com 연결 | 숫자가 나오는 묶음마다 '12월 20일 주'처럼 잰 주를 적고, 질문 하나에서 나온 수는 그 GenRank.com 질문으로 잇습니다 | [From.tsx](components/From.tsx), [Evidence.tsx](components/Evidence.tsx) |
 | 안정성 | 못 받음, 늦음, 찾는 것 없음마다 까닭과 할 일이 다릅니다. 답에 상자 크기가 없는 주에도 상자는 흔들립니다. 키는 서버에만 있습니다 | [error.tsx](app/error.tsx), [Search.tsx](components/Search.tsx), [genrank.ts](lib/genrank.ts) |
 
 ## 비었거나, 늦거나, 못 받았을 때

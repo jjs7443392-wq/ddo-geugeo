@@ -113,7 +113,7 @@ export function savedLeft(): Given | null {
   try {
     const g = JSON.parse(get(LEFT) ?? "null") as Given | null;
     const whole = (n: unknown, most: number) => Number.isInteger(n) && Number(n) > 0 && Number(n) <= most;
-    return g && (g.day === "other" || g.day in DAY_NAME) && /^\d{4}-\d{2}-\d{2}$/.test(g.date) && !Number.isNaN(Date.parse(g.date)) && whole(g.boxes, 4) && whole(g.pack, 100) && whole(g.eaters, 2) ? g : null;
+    return g && (g.day === "other" || g.day in DAY_NAME) && /^\d{4}-\d{2}-\d{2}$/.test(g.date) && !Number.isNaN(Date.parse(g.date)) && whole(g.boxes, 4) && whole(g.pack, 200) && whole(g.eaters, 2) ? g : null;
   } catch {
     return null;
   }

@@ -8,7 +8,7 @@ import { packsSaid, type Dose } from "@/lib/dose";
 import { DAY_NAME, lastTime, leftOf, ORDER, type Birth, type Given } from "@/lib/hongsam";
 import { PARENTS } from "@/lib/questions";
 import { sendText, type Sent } from "@/lib/send";
-import { after, arrived, boxFrom, boxNote, boxOf, codeOfBox, howLine, poured, sample, shaken, sizeLine, type Buy } from "@/lib/shake";
+import { after, arrived, boxFrom, boxNote, boxOf, codeOfBox, howLine, isGuess, poured, sample, shaken, sizeLine, type Buy } from "@/lib/shake";
 import { savedBirth, savedLeft, saveLeft } from "@/lib/store";
 import { COUNT, MOM } from "@/lib/story";
 import { josa, ko, koreanDate, wantPath, whole } from "@/lib/words";
@@ -18,8 +18,9 @@ import { Play } from "./play";
 /** closed: 닫힌 상자, open: 흔들어 연 상자, day: 다음에 드리는 날까지 넘긴 뒤, 그다음은 새로 산 상자를 부은 뒤 */
 type Step = "closed" | "open" | "day" | Buy;
 type Say = { title: string; lead: string };
-/** 누구의 상자인지: 보기로 둔 것, 이 휴대폰에 적어 둔 우리 집 것, 식구가 단톡방에 보낸 것 */
-type Whose = "sample" | "ours" | "sent";
+/** 누구의 상자인지: 보기로 둔 것, 이 휴대폰에 적어 둔 우리 집 것, 식구가 단톡방에 보낸 우리 집 것, 식구가 보낸 보기 */
+type Whose = "sample" | "ours" | "sent" | "shown";
+const LEAD: Record<Whose, string> = { sample: "지난번 것이 남았을지 모릅니다.", ours: "적어 두신 우리 집 상자입니다.", sent: "식구가 단톡방에 보낸 상자입니다.", shown: "식구가 보기로 보낸 상자입니다." };
 const SAID: Record<Sent, string> = { sent: "보냈습니다. 식구가 열면 똑같은 상자가 나옵니다.", copied: "글과 주소를 복사했습니다. 단톡방에 붙여 넣으세요.", stopped: "", failed: "복사하지 못했습니다. 주소창의 주소를 길게 눌러 보내 주세요." };
 
 type Props = {
@@ -70,13 +71,13 @@ export function Shake({ dose, gift, ahead, week, top, now: built }: Props) {
     const g = sent ?? was ?? sample(dose, day);
     setNow(day);
     setBirth(born);
-    setWhose(sent && !(was && codeOfBox(was) === codeOfBox(sent)) ? "sent" : was ? "ours" : "sample");
+    setWhose(sent && !(was && codeOfBox(was) === codeOfBox(sent)) ? (isGuess(window.location.hash) ? "shown" : "sent") : was ? "ours" : "sample");
     setGiven(g);
     const p = new Play({ canvas: canvas.current!, tray: tray.current!, mover: mover.current! }, window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     const { left, all } = leftOf(g, day);
     p.fill(left, all);
     p.onShaken = () => {
-      setHand(p.sensing);
+      setHand(p.sensing && !p.calm);
       setMute(!p.heard);
       setStep((s) => (s === "closed" ? "open" : s));
     };
@@ -84,6 +85,8 @@ export function Shake({ dose, gift, ahead, week, top, now: built }: Props) {
     setStep("closed");
     setBusy(false);
     setLift(0);
+    setCount("");
+    setNote("");
     const again = () => setTurn((n) => n + 1);
     window.addEventListener("hashchange", again);
     return () => {
@@ -100,17 +103,18 @@ export function Shake({ dose, gift, ahead, week, top, now: built }: Props) {
 
   /** 상자나 단추를 누르면 소리와 기울기를 켠다. 다른 화면으로 가는 링크를 누를 때는 묻지 않는다 */
   async function allow() {
-    setMute(false);
     const ok = await play.current?.allow();
     setBarred(ok === false);
-    setHand(!!play.current?.sensing);
+    setHand(!!play.current?.sensing && !play.current.calm);
   }
   /** 아이폰은 처음 누르면 움직임을 써도 되는지 묻는다. 창 뒤에서 상자가 먼저 열리지 않게 답을 듣고 나서 흔든다 */
   async function start() {
     if (step === "closed") setBusy(true);
-    // 허락 창이 답을 돌려주지 않는 브라우저에서도 상자는 열린다
-    await Promise.race([allow(), new Promise((go) => setTimeout(go, 8000))]);
+    // 허락 창이 답을 돌려주지 않는 브라우저에서도 상자는 열린다. 늦게라도 답하면 한 번 더 흔든다
+    const asked = allow().then(() => true);
+    const quick = await Promise.race([asked, new Promise<false>((go) => setTimeout(() => go(false), 8000))]);
     play.current?.shake();
+    if (!quick) void asked.then(() => play.current?.shake());
     if (step !== "closed") return;
     setTimeout(() => (setStep("open"), setBusy(false)), 900);
   }
@@ -141,10 +145,9 @@ export function Shake({ dose, gift, ahead, week, top, now: built }: Props) {
       return;
     }
     setLid(true);
-    setLift(0);
     setStep(how);
-    p?.keep(added);
-    p?.close();
+    p?.keep(added, total > box.all);
+    setLift(p && total > box.all ? Math.max(18, p.peak()) : 0);
     setTimeout(() => p?.knock(), 420);
   }
   /** 상자를 새로 채우고 처음이나 흔든 다음으로 돌아간다 */
@@ -160,7 +163,8 @@ export function Shake({ dose, gift, ahead, week, top, now: built }: Props) {
     play.current?.fill(left, all);
   }
   function change(next: Partial<Given>) {
-    const g = { ...given, ...next };
+    // 받은 상자를 보다가 고치면, 전에 적어 둔 우리 집 상자에서 그 칸만 바꾼다. 식구의 것으로 덮지 않는다
+    const g = { ...((whose === "sent" || whose === "shown") && savedLeft() || given), ...next };
     saveLeft(g);
     setWhose("ours");
     forget();
@@ -170,8 +174,9 @@ export function Shake({ dose, gift, ahead, week, top, now: built }: Props) {
   /** 주소에 받은 상자가 남아 있으면 다시 열 때 그것이 우리 집 상자를 가린다 */
   const forget = () => window.location.hash && window.history.replaceState(null, "", window.location.pathname + window.location.search);
   async function tell() {
-    const code = codeOfBox(given);
-    const sent = await sendText(boxNote(box, given, whose === "sample"), `${window.location.origin}/${code}`);
+    const guess = whose === "sample" || whose === "shown";
+    const code = codeOfBox(given, guess);
+    const sent = await sendText(boxNote(box, given, guess), `${window.location.origin}/${code}`);
     // 복사하지 못했으면 주소창에서 바로 보낼 수 있게 상자를 주소에 담는다
     if (sent === "failed") window.history.replaceState(null, "", code);
     setNote(SAID[sent]);
@@ -189,18 +194,22 @@ export function Shake({ dose, gift, ahead, week, top, now: built }: Props) {
   const how = step === "each" || step === "one" || step === "rest" ? step : null;
   const say: Say =
     step === "closed"
-      ? { title: "엄마 댁 홍삼, 사기\u00a0전에 흔들어\u00a0보세요", lead: `${{ sample: "지난번에 드린 게 아직 남았을지 모릅니다.", ours: "적어 두신 우리 집 상자입니다.", sent: "식구가 단톡방에 보낸 상자입니다." }[whose]} 단추를 누르고 휴대폰을 흔들면 남은 만큼 소리가 납니다.` }
+      ? { title: "엄마 댁 홍삼, 사기\u00a0전에 흔들어\u00a0보세요", lead: `${LEAD[whose]} 단추를 누르고 휴대폰을 흔들면 남은 만큼 소리가 납니다.` }
       : step === "open" ? shaken(box, given, now) : step === "day" ? arrived(box, given) : poured(box, given, how!, kids);
   const seen = step === "closed" || step === "open" ? box.left : step === "day" ? box.next!.left : after(box, given, how!, kids).total;
-  const mom = step === "each" ? { mood: "blank", says: MOM.all } : step === "one" ? { mood: "smile", says: MOM.mine } : step === "rest" ? { mood: "smile", says: "이번엔 뭐니?" } : { mood: step === "day" && box.next!.left > 0 ? "side" : "smile", says: "" };
+  /** 하나만 더해도 넘칠 때는 다른 선물을 먼저 권한다 */
+  const over = lift > 0;
+  const mom = step === "each" || over ? { mood: "blank", says: MOM.all } : step === "one" ? { mood: "smile", says: MOM.mine } : step === "rest" ? { mood: "smile", says: "이번엔 뭐니?" } : { mood: step === "day" && box.next!.left > 0 ? "side" : "smile", says: "" };
   const again = <button type="button" className="main" onClick={() => buy("each")} disabled={busy}>{busy ? "들고 오는 중" : `${josa(COUNT[kids]!, "이", "가")} 또 사 오면?`}</button>;
   const sizes = sizeLine(dose);
   const day = box.next?.name ?? "";
 
   return (
-    <section className="shake" data-step={step} data-busy={busy || undefined} onClickCapture={(e) => {
+    <section className="shake" data-step={step} data-full={step === "each" || over || undefined} data-busy={busy || undefined} onClickCapture={(e) => {
       if (!(e.target as Element).closest("button")) return;
-      pressed.current = true;
+      // 자판이나 화면을 읽어 주는 기기로 눌렀을 때만 초점을 옮긴다
+      pressed.current = e.detail === 0;
+      setMute(false);
       void allow();
     }}>
       {top}
@@ -231,7 +240,7 @@ export function Shake({ dose, gift, ahead, week, top, now: built }: Props) {
           <div className="tray" ref={tray} />
           <canvas ref={canvas} role="img" aria-label={step === "closed" ? "닫힌 홍삼 상자" : `홍삼 ${seen}포가 든 상자`} />
           <div className="face"><b>{whose === "ours" ? "우리 집" : "엄마 댁"} 홍삼</b><span>{given.day === "other" ? koreanDate(given.date) : DAY_NAME[given.day]}에 드린 {ko(given.boxes)}&nbsp;상자</span></div>
-          <div className="lid" style={{ "--lift": `${-lift}px` } as React.CSSProperties} data-on={step === "closed" || (!!how && lid) || undefined} data-tilt={lift > 0 || undefined} />
+          <div className="lid" style={{ "--lift": `${-lift}px` } as React.CSSProperties} data-on={step === "closed" || (!!how && lid) || undefined} data-tilt={over || undefined} />
         </div>
         {count && <p className="tally" aria-hidden="true">{whole(count)}</p>}
       </div>
@@ -241,7 +250,7 @@ export function Shake({ dose, gift, ahead, week, top, now: built }: Props) {
         {step === "open" && (box.left > 0 && box.next ? <button type="button" className="main" onClick={untilNext} disabled={busy}>{day}까지 하루 {given.eaters > 1 ? "두" : "한"} 포씩 드시면?</button> : again)}
         {step === "day" && again}
         {step === "each" && <><button type="button" className="main" onClick={() => buy("one")}>한 사람만 사기</button><button type="button" className="sub" onClick={() => buy("rest")}>다른 선물로</button></>}
-        {step === "one" && <><Link className="main" href={wantPath(gift)}>내가 산다고 찜하기</Link><button type="button" className="sub" onClick={() => buy("rest")}>다른 선물로</button></>}
+        {step === "one" && <><Link className={over ? "sub" : "main"} href={wantPath(gift)}>내가 산다고 찜하기</Link><button type="button" className={over ? "main" : "sub"} onClick={() => buy("rest")}>다른 선물로</button></>}
         {step === "rest" && <><Link className="main" href={`/q/${PARENTS}#alone`}>AI 한 곳만 말한 선물 보기</Link><button type="button" className="sub" onClick={() => buy("one")}>한 사람만 사기</button></>}
         {(step === "open" || step === "day") && <button type="button" className="link" onClick={start} disabled={busy}>다시 흔들기</button>}
       </div>
@@ -261,7 +270,7 @@ export function Shake({ dose, gift, ahead, week, top, now: built }: Props) {
           <p className="fine">이 휴대폰에만 적어 둡니다.{whose === "ours" && <> <button type="button" className="link" onClick={() => { saveLeft(null); setWhose("sample"); forget(); reset(sample(dose, now)); }}>지우기</button></>}</p>
           {box.left > 0 && <button type="button" className="sub" onClick={save}>떨어지는 날 휴대폰 달력에 넣기</button>}
         </details>
-        {step !== "open" && <button type="button" className="link" onClick={tell}>이 상자, 단톡방에 보내기</button>}
+        {(step !== "open" || whose === "ours") && <button type="button" className="link" onClick={tell}>이 상자, 단톡방에 보내기</button>}
         {how && <button type="button" className="link" onClick={() => reset(given, "closed")}>처음부터</button>}
       </div>}
       </div>

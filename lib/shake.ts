@@ -101,10 +101,12 @@ export function sizeLine(dose: Dose | null | undefined): string | null {
 export const howLine = (g: Given) => `${g.eaters > 1 ? "두 분이 하루 한 포씩" : "하루 한 포씩"} 드신다고 치고 셌습니다. 셈한 날이지 실제로 드신 날은 아닙니다.`;
 
 // 단톡방에 보내는 상자. 언제 몇 상자를 드렸는지만 주소의 # 뒤에 담는다. # 뒤는 서버로 가지 않는다
-export const codeOfBox = (g: Given) => `#s=${[g.day, g.date, g.boxes, g.pack, g.eaters].join(".")}`;
+// guess: 우리 집 것이 아니라 보기로 둔 상자라는 표시. 받은 식구가 다시 보내도 우리 집 일처럼 적히지 않게 한다
+export const codeOfBox = (g: Given, guess = false) => `#s=${[g.day, g.date, g.boxes, g.pack, g.eaters, ...(guess ? ["guess"] : [])].join(".")}`;
+export const isGuess = (hash: string) => hash.startsWith("#s=") && hash.endsWith(".guess");
 /** 받은 주소의 상자. 앞날에 드렸다거나 있을 수 없는 크기면 없는 것으로 */
 export function boxFrom(hash: string, now: string): Given | null {
-  const m = /^#s=(seol|birth|parents|chuseok|other)\.(\d{4}-\d{2}-\d{2})\.([1-4])\.(\d{2,3})\.([12])$/.exec(hash);
+  const m = /^#s=(seol|birth|parents|chuseok|other)\.(\d{4}-\d{2}-\d{2})\.([1-4])\.(\d{2,3})\.([12])(?:\.guess)?$/.exec(hash);
   if (!m || !isPack(Number(m[4])) || Number.isNaN(Date.parse(m[2]!)) || m[2]! > now) return null;
   return { day: m[1] as Given["day"], date: m[2]!, boxes: Number(m[3]), pack: Number(m[4]), eaters: Number(m[5]) };
 }
