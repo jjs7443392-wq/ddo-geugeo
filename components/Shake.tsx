@@ -104,7 +104,8 @@ export function Shake({ dose, gift, ahead, week, top, now: built }: Props) {
   /** 상자나 단추를 누르면 소리와 기울기를 켠다. 다른 화면으로 가는 링크를 누를 때는 묻지 않는다 */
   async function allow() {
     const ok = await play.current?.allow();
-    setBarred(ok === false);
+    // 마우스를 쓰는 컴퓨터에는 어차피 흔들 것이 없다
+    setBarred(ok === false && window.matchMedia("(pointer: coarse)").matches);
     setHand(!!play.current?.sensing && !play.current.calm);
   }
   /** 아이폰은 처음 누르면 움직임을 써도 되는지 묻는다. 창 뒤에서 상자가 먼저 열리지 않게 답을 듣고 나서 흔든다 */
@@ -250,7 +251,8 @@ export function Shake({ dose, gift, ahead, week, top, now: built }: Props) {
         {step === "open" && (box.left > 0 && box.next ? <button type="button" className="main" onClick={untilNext} disabled={busy}>{day}까지 하루 {given.eaters > 1 ? "두" : "한"} 포씩 드시면?</button> : again)}
         {step === "day" && again}
         {step === "each" && <><button type="button" className="main" onClick={() => buy("one")}>한 사람만 사기</button><button type="button" className="sub" onClick={() => buy("rest")}>다른 선물로</button></>}
-        {step === "one" && <><Link className={over ? "sub" : "main"} href={wantPath(gift)}>내가 산다고 찜하기</Link><button type="button" className={over ? "main" : "sub"} onClick={() => buy("rest")}>다른 선물로</button></>}
+        {step === "one" && !over && <><Link className="main" href={wantPath(gift)}>내가 산다고 찜하기</Link><button type="button" className="sub" onClick={() => buy("rest")}>다른 선물로</button></>}
+        {step === "one" && over && <><button type="button" className="main" onClick={() => buy("rest")}>다른 선물로</button><Link className="sub" href={wantPath(gift)}>그래도 찜하기</Link></>}
         {step === "rest" && <><Link className="main" href={`/q/${PARENTS}#alone`}>AI 한 곳만 말한 선물 보기</Link><button type="button" className="sub" onClick={() => buy("one")}>한 사람만 사기</button></>}
         {(step === "open" || step === "day") && <button type="button" className="link" onClick={start} disabled={busy}>다시 흔들기</button>}
       </div>
