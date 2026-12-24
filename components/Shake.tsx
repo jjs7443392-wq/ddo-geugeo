@@ -263,7 +263,7 @@ export function Shake({ dose, gift, ahead, week, top, now: built }: Props) {
           : mute ? "화면을 한 번 누르고 다시 흔들면 소리도 납니다."
           : step === "open" ? <>{sizes ?? "답에 상자 크기가 없는 주라 제조사 상품의 30포로 셌습니다."} {sizes && <From slug={PARENTS} week={week} />}{hand ? " 휴대폰을 기울이면 한쪽으로 쏠립니다." : barred && " 휴대폰의 움직임을 쓰지 못하니 상자를 손가락으로 잡고 흔들어 보세요."}</>
           : step === "day" ? howLine(given)
-          : ahead ? <>엄마 선물을 물으면 {ahead} <From slug={PARENTS} week={week} /> <Link href="/door">형제가 저마다 AI에게 물으면?</Link></> : howLine(given)}
+          : ahead ? <>엄마 선물을 물으면 {ahead} <From slug={PARENTS} week={week} /></> : howLine(given)}
       </p>
       {step !== "closed" && <div className="more">
         <details className="ours">
@@ -273,6 +273,7 @@ export function Shake({ dose, gift, ahead, week, top, now: built }: Props) {
           {box.left > 0 && <button type="button" className="sub" onClick={save}>떨어지는 날 휴대폰 달력에 넣기</button>}
         </details>
         {(step !== "open" || whose === "ours") && <button type="button" className="link" onClick={tell}>이 상자, 단톡방에 보내기</button>}
+        {ahead && step !== "open" && step !== "day" && <Link className="link" href="/door">형제가 저마다 AI에게 물으면?</Link>}
         {how && <button type="button" className="link" onClick={() => reset(given, "closed")}>처음부터</button>}
       </div>}
       </div>

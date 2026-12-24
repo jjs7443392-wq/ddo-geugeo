@@ -45,15 +45,21 @@
 .ground .sub { flex: 0 1 auto; }
 .src-line { min-height: 3em; max-width: 34rem; color: var(--lacquer); }
 .src-line .from { color: inherit; }
+.src-line .from::after { inset: -1rem -.4rem -.4rem; }
 .more { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; gap: 0 1rem; }
+.more .link { min-width: 2.75rem; padding-inline: 0; }
 .ours[open] { flex: 1 0 100%; padding: .1rem 1rem .9rem; margin-inline: -.4rem; border-radius: .6rem; background: var(--paper); }
 .ours[open] > :not(summary) { margin-top: .6rem; }
-.counted li { display: grid; gap: .1rem; padding: .8rem 0; }
+.counted li { display: grid; grid-template-columns: minmax(0, 1fr); gap: .1rem; padding: .8rem 0; }
+.counted a { position: relative; }
+.counted li > a::after { content: ""; position: absolute; inset: -.5rem 0; }
+.counted .from { display: inline-block; white-space: normal; }
+.counted .from::after { content: ""; position: absolute; inset: -.95rem -.4rem -.8rem; }
 .counted b { font: 700 1.125rem/1.45 var(--display); letter-spacing: -.03em; }
 .counted span { color: var(--soft); max-width: 40rem; }
 
 /* 좁으면 드린 날과 다 드시는 날이 세 줄이 되기도 한다 */
-@media (max-width: 21.99rem) { .speak { min-height: calc(var(--big) * 2.48 + 5.3rem); } }
+@media (max-width: 21.99rem) { .speak { min-height: calc(var(--big) * 2.48 + 5.3rem); } .ours .line { grid-template-columns: 4.3rem; gap: .3rem; } }
 /* cqw와 cqh를 모르는 2022년 전 브라우저: 가장 작은 화면에 맞춘 크기로 둔다 */
 @supports not (width: 1cqw) {
   .table > * { --h: 10.5rem; }
