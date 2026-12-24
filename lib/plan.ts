@@ -70,17 +70,22 @@ export function sameGift(a: string, b: string): boolean {
   return x === y || (Math.min(x.length, y.length) >= 2 && (x.startsWith(y) || y.startsWith(x))) || sameLetters(p, q);
 }
 
+/** 정관장이거나 이름에 홍삼이 든 것. 홍삼정과는 과자다 */
+const ginseng = (gift: string) => canon(plain(gift)).startsWith("정관장") || /홍삼(?!정과)/.test(gift);
+/** 식구끼리 겹치는 선물. "정관장"과 "홍삼정"처럼 이름이 달라도 받는 분께는 둘 다 홍삼이다. AI 답을 셀 때는 쓰지 않는다. */
+export const clashing = (a: string, b: string) => sameGift(a, b) || (ginseng(a) && ginseng(b));
+
 /** 이 찜보다 먼저 같은 선물을 찜한 사람 */
 export const takenBy = (plan: Plan, claim: Claim) =>
-  live(plan).find((c) => c.id !== claim.id && early(c, claim) < 0 && sameGift(c.gift, claim.gift)) ?? null;
+  live(plan).find((c) => c.id !== claim.id && early(c, claim) < 0 && clashing(c.gift, claim.gift)) ?? null;
 
 export type Block = { why: "taken"; by: Claim } | { why: "before"; past: Past } | { why: "full" };
 
 /** 찜하기 전에 알려야 할 것. 어느 화면에서 찜하든 여기를 거친다. */
 export function blockOf(plan: Plan, gift: string): Block | null {
-  const by = live(plan).find((c) => sameGift(c.gift, gift));
+  const by = live(plan).find((c) => clashing(c.gift, gift));
   if (by) return { why: "taken", by };
-  const past = given(plan).find((p) => sameGift(p.gift, gift));
+  const past = given(plan).find((p) => clashing(p.gift, gift));
   if (past) return { why: "before", past };
   return live(plan).length >= MAX_CLAIMS ? { why: "full" } : null;
 }

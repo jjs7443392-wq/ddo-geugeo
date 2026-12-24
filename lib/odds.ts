@@ -25,6 +25,9 @@ function brands(q: Question): Map<string, Gift> {
   return out;
 }
 
+/** AI마다 맨 먼저 말한 이름의 브랜드. "정관장 홍삼 제품"은 "정관장" */
+export const firstBrands = (q: Question) => firsts(q).map((g) => plain(brands(q).get(g.id)!.name));
+
 /** 같은 질문에 나온, 브랜드가 같은 다른 이름들 */
 export const siblings = (q: Question, gift: Gift) => q.gifts.filter((g) => g.id !== gift.id && brands(q).get(g.id) === brands(q).get(gift.id));
 

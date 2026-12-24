@@ -1,5 +1,5 @@
 import { birthCode, birthOf, codeOf, DAY_NAME, setupOf, type Birth, type Given, type Setup } from "./hongsam";
-import { blank, idsOf, live, merge, newPlan, pack, sameGift, sameList, unpack, used, type Plan } from "./plan";
+import { blank, idsOf, live, clashing, merge, newPlan, pack, sameList, unpack, used, type Plan } from "./plan";
 
 /** 찜 목록은 이 기기와 주고받는 주소에만 있다. 저장이 막힌 브라우저에서는 창을 닫을 때까지 여기 담아 두어, 다른 화면에 다녀와도 같은 목록에 찜한다. */
 const held = new Map<string, string>();
@@ -72,7 +72,7 @@ export function rivalOf(got: Plan): Plan | null {
 }
 /** 두 목록에 같은 선물이 있으면 그 두 찜 */
 export function clashOf(mine: Plan, got: Plan) {
-  for (const a of live(mine)) for (const b of live(got)) if (sameGift(a.gift, b.gift)) return { mine: a, got: b };
+  for (const a of live(mine)) for (const b of live(got)) if (clashing(a.gift, b.gift)) return { mine: a, got: b };
   return null;
 }
 

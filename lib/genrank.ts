@@ -2,8 +2,9 @@ import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import { addDays, today } from "./dates";
 import { GIFT_SLUGS } from "./questions";
-import { sound, toBook, toTrails, type RawHistory, type RawResults } from "./shape";
-import type { Book, Trails } from "./types";
+import { sound, toBook, toQuestion, toTrails, type RawHistory, type RawResults } from "./shape";
+import type { Book, Question, Trails } from "./types";
+import { weekOf, WEEKS, type Week } from "./weeks";
 
 const BASE = process.env.GENRANK_BASE_URL ?? "https://www.genrank.com";
 const HOUR = 3600;
@@ -157,4 +158,37 @@ export const trailsOf = cache(async (slug: string, week: string): Promise<Trails
     console.error("지난 기록을 읽지 못함", slug, (error as Error).message);
     return null;
   }
+});
+
+/** 지난 주의 답. 한 번 끝난 주는 바뀌지 않으므로 오래 둔다. 그 주에 이 질문을 재지 않았으면(404) 그것도 적어 둔다. */
+const loadWeek = unstable_cache(
+  async (slug: string, week: string): Promise<Week | null> => {
+    const raw = await read<RawResults>(`/questions/${encodeURIComponent(slug)}/results`, { week }).catch((error: unknown) => {
+      if (error instanceof GenRankError && error.status === 404) return null;
+      throw error;
+    });
+    return raw && sound(raw) && raw.week_start === week ? weekOf(toQuestion(raw), week) : null;
+  },
+  ["week-1"],
+  { revalidate: HOUR * 24 * 120 },
+);
+
+/**
+ * 이 주까지 아홉 주, 오래된 것부터. 이 주는 이미 받은 답(q)에서 센다.
+ * 1분에 서른 번인 한도 가운데 첫 화면이 이미 스물한 번을 쓰므로, 지난 여덟 주는 하나씩 받고 못 받으면 거기까지만 쓴다.
+ */
+export const weeksOf = cache(async (q: Question, week: string): Promise<Week[]> => {
+  const out = [weekOf(q, week)].filter((w) => w !== null);
+  const { slug } = q;
+  for (let i = 1; i < WEEKS; i++) {
+    const day = addDays(week, -7 * i);
+    try {
+      const one = await loadWeek(slug, day);
+      if (one) out.unshift(one);
+    } catch (error) {
+      console.error("지난 주의 답을 읽지 못함", day, (error as Error).message);
+      break;
+    }
+  }
+  return out;
 });

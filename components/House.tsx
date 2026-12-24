@@ -6,6 +6,7 @@ import { packOf } from "@/lib/dose";
 import { START, type Given, type Red, type Setup } from "@/lib/hongsam";
 import { savedBirth, savedLeft, savedYear, saveYear } from "@/lib/store";
 import type { Round } from "@/lib/story";
+import type { Week } from "@/lib/weeks";
 import { Left, LeftLine } from "./Left";
 import { Story } from "./Story";
 import { YearRoom } from "./YearRoom";
@@ -24,10 +25,10 @@ export function useSetup(first: Setup, now: string) {
   return { setup, set, change, now: day };
 }
 
-type Props = { rounds: Round[]; week: string; title: string; top: React.ReactNode; /** 정관장이 첫 추천이 아닌 주에는 없고, 그때는 달력을 걸지 않는다 */ red: Red | null; now: string };
+type Props = { weeks?: Week[]; rounds: Round[]; week: string; title: string; top: React.ReactNode; /** 정관장이 첫 추천이 아닌 주에는 없고, 그때는 달력을 걸지 않는다 */ red: Red | null; now: string };
 
 /** 엄마 집: 남매가 상자를 들고 오는 방과, 그 상자를 하루 한 포씩 센 달력이 걸린 방. 남매 수를 함께 쓴다 */
-export function House({ rounds, week, title, top, red, now: built }: Props) {
+export function House({ weeks, rounds, week, title, top, red, now: built }: Props) {
   const pack = packOf(red?.dose);
   const { setup, set, change, now } = useSetup({ ...START, pack }, built);
   const [given, setGiven] = useState<Given | null>(null);
@@ -37,10 +38,11 @@ export function House({ rounds, week, title, top, red, now: built }: Props) {
   }, [set]);
 
   const head = <div className="tops">{top}<LeftLine given={given} now={now} /></div>;
-  if (!red) return <Story rounds={rounds} week={week} title={title} top={head} />;
+  if (!red) return <Story weeks={weeks} rounds={rounds} week={week} title={title} top={head} />;
   return (
     <>
       <Story
+        weeks={weeks}
         rounds={rounds}
         week={week}
         title={title}

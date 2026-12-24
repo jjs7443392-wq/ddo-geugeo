@@ -1,5 +1,5 @@
 import { after } from "./odds";
-import { sameGift } from "./plan";
+import { clashing } from "./plan";
 import { ASK } from "./questions";
 import { sameBrand } from "./same";
 import { plain, rows } from "./shape";
@@ -87,11 +87,12 @@ export function opening(round: Round): string {
   return `${josa(ask, "을", "를")} 물으면 ${how} 형도 누나도 물었다면 같은 이름을 들었을 수 있습니다.`;
 }
 
-/** 엄마가 장롱을 보고 하는 말. all: 모두 같음, some: 몇이 같음, none: 다 다름, mine: 찜해서 알림, again: 작년에 드린 것과 같음. 말풍선이 좁아 붙여 읽을 말은 붙여 둔다 */
-export const MOM = { all: "또\u00a0그거니?", some: "이건\u00a0아까 받았는데", none: "어머, 다\u00a0다르네", mine: "올해는 하나만\u00a0오겠네", again: "작년에도 받았는데" } as const;
+/** 엄마가 장롱을 보고 하는 말. door: 문을 닫아 보기 전, all: 모두 같음, some: 몇이 같음, none: 다 다름, mine: 찜해서 알림, again: 작년에 드린 것과 같음. 말풍선이 좁아 붙여 읽을 말은 붙여 둔다 */
+export const MOM = { door: "문 좀\u00a0닫아 줄래?", all: "또\u00a0그거니?", some: "이건\u00a0아까 받았는데", none: "어머, 다\u00a0다르네", mine: "올해는 하나만\u00a0오겠네", again: "작년에도 받았는데" } as const;
 
 /** 누르기 전의 장롱: AI마다 맨 먼저 권한 이름을 상자 하나씩 그대로 쌓는다. same: 여럿이 같은 이름이거나 같은 브랜드인 상자 */
-export function piled({ heard }: Round): { boxes: { ai: string; label: string; same: boolean }[]; mood: Mood; says: string } {
+export type Piled = { ai: string; label: string; same: boolean };
+export function piled({ heard }: Round): { boxes: Piled[]; mood: Mood; says: string } {
   const count = (h: Heard) => heard.filter((o) => o.slug === h.slug).length;
   const brand = heard.some((h) => count(h) > 1) ? null : sameBrand(heard.map((h) => h.gift));
   const boxes = heard.map((h, i) => {
@@ -105,7 +106,7 @@ export function piled({ heard }: Round): { boxes: { ai: string; label: string; s
 /** 찜한 목록을 보고 하는 말. 하나뿐이면 말하지 않는다 */
 export function momSays(gifts: string[]): string | undefined {
   if (gifts.length < 2) return;
-  const same = gifts.filter((g, i) => gifts.some((o, k) => k !== i && sameGift(o, g))).length;
+  const same = gifts.filter((g, i) => gifts.some((o, k) => k !== i && clashing(o, g))).length;
   return same === gifts.length ? MOM.all : same ? MOM.some : MOM.none;
 }
 

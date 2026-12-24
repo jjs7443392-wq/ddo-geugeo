@@ -6,8 +6,9 @@ import { House } from "@/components/House";
 import { Nobody } from "@/components/Nobody";
 import { Search } from "@/components/Search";
 import { Foot, Top } from "@/components/Top";
+import { Weeks } from "@/components/Weeks";
 import { today } from "@/lib/dates";
-import { giftBook } from "@/lib/genrank";
+import { giftBook, weeksOf } from "@/lib/genrank";
 import { redOf } from "@/lib/hongsam";
 import { brief, gist, roundsOf, type Round } from "@/lib/story";
 import { HOME_LINE, topic } from "@/lib/verdict";
@@ -25,6 +26,8 @@ export default async function Home() {
   const red = redOf(book);
   const { week, questions, talk, gaps = [], waiting } = book;
   const rounds = roundsOf(book);
+  const mom = questions.find((q) => q.slug === rounds[0]?.q);
+  const weeks = mom ? await weeksOf(mom, week) : [];
   const rows = rounds.filter((r) => r.heard.length >= KNOWN);
   const rest = questions.filter((q) => !rows.some((r) => r.q === q.slug));
   // 찾기 보기: 첫 추천이 겹친 이름과, 정관장을 맡고 나면 앞에 오는 이름
@@ -37,10 +40,11 @@ export default async function Home() {
 
   return (
     <>
-      <House rounds={rounds} week={week} title={HOME_LINE} top={<Top />} red={red} now={today()} />
+      <House weeks={weeks} rounds={rounds} week={week} title={HOME_LINE} top={<Top />} red={red} now={today()} />
       <Again born={!!red} />
       <main className="page">
         {waiting && <p className="late" role="status">가장 새 답을 아직 받지 못해 {koreanDate(week)} 주의 답으로 보여 드립니다. 새 답이 오면 저절로 바뀝니다.</p>}
+        {rounds[0] && <Weeks list={weeks} slug={rounds[0].q} week={week} />}
         {rows.length > 0 && (
           <section className="gist">
             <h2>엄마 선물은 이렇게 겹칩니다</h2>

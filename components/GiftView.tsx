@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { doorBy } from "@/lib/door";
 import { trailsOf } from "@/lib/genrank";
 import { giftHits } from "@/lib/gift";
 import { alone } from "@/lib/odds";
@@ -44,6 +45,7 @@ export async function GiftView({ slug, from }: { slug: string; from?: string }) 
           person={plants ? "son" : "mom"}
           boxes={boxesOf(gift, q)}
           mood={v.mood}
+          door={doorBy(firstBy(gift), v.mood)}
           alt={`${name} ${gift.said.length}개가 쌓여 있고 하나마다 그걸 권한 AI 이름이 적혀 있습니다`}
         />
       </div>

@@ -44,6 +44,9 @@ export const results = (slug = "products-best-general-2") => {
     })),
   };
 };
+/** 지난 주의 답. 11월 전에는 재지 않았다
+ * @param {string} slug @param {string} week */
+export const past = (slug, week) => (week < "2026-11-01" || !ASK[slug] ? null : { ...results(slug), week_start: week });
 /** 물어본 질문 가운데 모르는 것은 진짜 서버처럼 missing에 적는다
  * @param {string[]} asked */
 export const bulk = (asked = []) => ({ results: Object.keys(ASK).map((slug) => results(slug)), missing: asked.filter((s) => !ASK[s]) });

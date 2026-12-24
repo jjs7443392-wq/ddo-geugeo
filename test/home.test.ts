@@ -17,9 +17,9 @@ import { brief, deal, gist, MOM as MOMS, momSays, nextRound, opening, piled, rou
 import type { Book } from "@/lib/types";
 import { bulk, WEEK } from "./fixture.mjs";
 
-const { shown } = vi.hoisted(() => ({ shown: { book: null as unknown } }));
+const { shown } = vi.hoisted(() => ({ shown: { book: null as unknown, weeks: [] as unknown[] } }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
-vi.mock("@/lib/genrank", () => ({ giftBook: async () => shown.book }));
+vi.mock("@/lib/genrank", () => ({ giftBook: async () => shown.book, weeksOf: async () => shown.weeks ?? [] }));
 
 const book = () => toBook(WEEK, bulk().results);
 /** 화면에 보이는 글만 */
@@ -74,7 +74,7 @@ describe("남매가 AI에게 물어 온 선물", () => {
     expect(tell([hand("첫째", "꽃"), hand("둘째", "차"), hand("셋째", "꽃")], mom).says).toBe(MOMS.some);
     expect(tell(deal(wine, 4, () => 0), wine).says).toBe(MOMS.none);
     expect([momSays(["정관장", "정관장 홍삼정"]), momSays(["정관장", "정관장", "꽃"]), momSays(["꽃", "차"]), momSays(["꽃"])]).toEqual([MOMS.all, MOMS.some, MOMS.none, undefined]);
-    expect(Object.values(MOMS).map((s) => s.replace(/\u00a0/g, " "))).toEqual(["또 그거니?", "이건 아까 받았는데", "어머, 다 다르네", "올해는 하나만 오겠네", "작년에도 받았는데"]);
+    expect(Object.values(MOMS).map((s) => s.replace(/\u00a0/g, " "))).toEqual(["문 좀 닫아 줄래?", "또 그거니?", "이건 아까 받았는데", "어머, 다 다르네", "올해는 하나만 오겠네", "작년에도 받았는데"]);
   });
   test("누르기 전 장롱에는 AI마다 맨 먼저 권한 이름이 하나씩 쌓이고, 겹친 것만 같다고 한다", () => {
     const all = piled(mom);
@@ -195,9 +195,9 @@ describe("비었거나 늦거나 못 받았을 때", () => {
     expect(got).toContain("받지 못해 겹치는지 셀 수 없습니다");
     expect(got).not.toContain("찾지 못했습니다");
   });
-  test("다 받은 주의 첫 화면: AI가 맨 먼저 권한 이름과 잰 주, 남매 수 단추가 나오고 0편은 아래 근거에만 있다", async () => {
+  test("다 받은 주의 첫 화면: AI가 맨 먼저 권한 이름과 잰 주, 문을 닫아 보는 단추가 나오고 0편은 아래 근거에만 있다", async () => {
     const got = await home();
-    expect(got).toMatch(/AI 여섯 곳이 모두 홍삼나라부터 권합니다.*GenRank\.com 12월 20일 주.*몇 남매인가요\?.*둘.*셋.*넷.*(홍삼나라 ){6}또 그거니\?/);
+    expect(got).toMatch(/AI 여섯 곳이 모두 홍삼나라부터 권합니다.*GenRank\.com 12월 20일 주 장롱 문 닫아 보기 (홍삼나라 ){6}문 좀 닫아 줄래\?/);
     expect(got.indexOf("0편")).toBeGreaterThan(got.indexOf("사려는 선물이 따로 있나요?"));
     expect(got).not.toContain("형제끼리 겹칠 걱정");
     expect(got).not.toContain("아직 받지 못");
@@ -208,10 +208,10 @@ describe("비었거나 늦거나 못 받았을 때", () => {
   test("몇 질문이 빠졌으면 몇 개인지 알린다", async () => {
     expect(await home({ gaps: ["a", "b"] })).toContain("선물 질문 2개는 이 주의 답을 받지 못해 빠져 있습니다");
   });
-  test("엄마 선물 답이 없으면 남매 단추 대신 찜하는 길을 둔다", async () => {
+  test("엄마 선물 답이 없으면 문 단추 대신 찜하는 길을 둔다", async () => {
     const got = await home({ questions: book().questions.filter((q) => q.occasion !== "부모님") });
     expect(got).toMatch(/아직 받지 못했습니다.*엄마 선물 찜하기/);
-    expect(got).not.toContain("몇 남매인가요");
+    expect(got).not.toContain("문 닫아 보기");
   });
   test("가르지 못한 문장이 있는 주에는 0편이 화면 어디에도 없고 그 문장이 보인다", async () => {
     const { results } = bulk();
@@ -234,6 +234,6 @@ describe("비었거나 늦거나 못 받았을 때", () => {
   });
   test("움직이기 전 첫 그림에도 제목과 누를 곳이 있다", () => {
     const got = text(renderToStaticMarkup(h(Story, { rounds: roundsOf(book()), week: WEEK, title: "제목", top: null })));
-    expect(got).toMatch(/제목.*둘.*셋.*넷/);
+    expect(got).toMatch(/제목.*문 닫아 보기/);
   });
 });

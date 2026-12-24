@@ -1,6 +1,6 @@
 "use client";
 
-import { live, sameGift, type Plan } from "@/lib/plan";
+import { clashing, live, type Plan } from "@/lib/plan";
 import { clashOf } from "@/lib/store";
 import { momSays } from "@/lib/story";
 import { josa } from "@/lib/words";
@@ -10,7 +10,7 @@ import { ROOM, Stage, type Box } from "./Stage";
 export function Pair({ got, mine, top, onJoin, onApart }: { got: Plan; mine: Plan; top: React.ReactNode; onJoin: () => void; onApart: () => void }) {
   const same = clashOf(mine, got);
   const claims = [...live(mine), ...live(got)];
-  const meets = (gift: string) => claims.filter((c) => sameGift(c.gift, gift)).length > 1;
+  const meets = (gift: string) => claims.filter((c) => clashing(c.gift, gift)).length > 1;
   const boxes = [...claims].sort((a, b) => Number(meets(b.gift)) - Number(meets(a.gift))).slice(0, ROOM).map((c): Box => ({ key: c.id, who: c.who, label: c.gift, color: meets(c.gift) ? "red" : "moss" }));
   const dates = mine.when && got.when && JSON.stringify(mine.when) !== JSON.stringify(got.when);
   return (
@@ -24,7 +24,7 @@ export function Pair({ got, mine, top, onJoin, onApart }: { got: Plan; mine: Pla
           <button type="button" className="link" onClick={onApart}>따로 두기</button>
         </div>
       </div>
-      <Stage boxes={boxes} mood={same ? "blank" : "side"} says={same ? momSays(claims.map((c) => c.gift)) : undefined} empty="비어 있습니다" alt={claims.length ? `두 목록을 합치면 장롱에 ${claims.map((c) => `${c.who} ${c.gift}`).join(", ")} 상자가 들어갑니다` : "빈 장롱과 엄마 인형"} />
+      <Stage boxes={boxes} mood={same ? "blank" : "side"} says={same ? momSays(claims.map((c) => c.gift)) : undefined} door={same ? { at: "stuck", over: boxes.filter((b) => b.color === "red").length } : undefined} empty="비어 있습니다" alt={claims.length ? `두 목록을 합치면 장롱에 ${claims.map((c) => `${c.who} ${c.gift}`).join(", ")} 상자가 들어갑니다` : "빈 장롱과 엄마 인형"} />
     </div>
   );
 }

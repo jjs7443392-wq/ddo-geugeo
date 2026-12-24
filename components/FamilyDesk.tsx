@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { lastDate, nextDates, today } from "@/lib/dates";
 import { birthCode, birthOf } from "@/lib/hongsam";
 import { freshFirst, lastGift, yearWord } from "@/lib/last";
-import { began, blockOf, close, given, isVisit, live, MAX_CLAIMS, merge, newId, newPlan, nextAt, pack, RECEIVERS, sameGift, takenBy, TEXT, unpack, used, whenOf, type Claim, type Plan } from "@/lib/plan";
+import { began, blockOf, clashing, close, given, isVisit, live, MAX_CLAIMS, merge, newId, newPlan, nextAt, pack, RECEIVERS, sameGift, takenBy, TEXT, unpack, used, whenOf, type Claim, type Plan } from "@/lib/plan";
 import { adopt, currentPlan, isMine, markMine, myName, onOtherTab, planById, rivalOf, saveMyName, savedOf, savedPlans, savePlan } from "@/lib/store";
 import { momSays, MOM } from "@/lib/story";
 import { nextClash } from "@/lib/odds";
@@ -20,6 +20,8 @@ import { useNames } from "./Search";
 import { ShareButton } from "./ShareButton";
 import { ROOM, Stage, type Box } from "./Stage";
 
+/** 겹치지 않은 장롱이 닫히기 전에 누가 무엇을 찜했는지 읽을 틈(밀리초) */
+const LOOK = 2200;
 const COLORS = ["teal", "ochre", "plum", "blue", "moss"] as const;
 /** 홍삼 달력에서 적은 생신을 들고 왔으면 다시 묻지 않는다. 설이나 추석에 맞춘 목록이면 그날을 그대로 둔다 */
 function withBirth(plan: Plan, code: string | null): Plan {
@@ -82,7 +84,7 @@ export function FamilyDesk({ top }: { top: React.ReactNode }) {
       }
       setLost(inHash("cal") !== null && !savedOf(got));
       const [mine, before, next] = [savedOf(got), currentPlan(), code ? adopt(got) : got];
-      const fresh = mine ? live(next).filter((c) => !live(mine).some((o) => o.id === c.id) && !live(next).some((o) => o.id !== c.id && sameGift(o.gift, c.gift))) : [];
+      const fresh = mine ? live(next).filter((c) => !live(mine).some((o) => o.id === c.id) && !live(next).some((o) => o.id !== c.id && clashing(o.gift, c.gift))) : [];
       const put = inHash("put") ? got.claims.at(-1) : null;
       if (put) setNews(`${planTitle(next)} 목록에 ${josa(put.gift, "을", "를")} 넣었습니다.`);
       else if (fresh.length) setNews(fresh.map((c) => `${josa(c.who, "이", "가")} ${josa(c.gift, "을", "를")} 찜했습니다.`).join(" "));
@@ -206,6 +208,9 @@ export function FamilyDesk({ top }: { top: React.ReactNode }) {
   const block = want ? blockOf(plan, want) : null;
   /** 내 이름으로 찜했지만 이 휴대폰에서 넣은 것은 아니다: 이름이 같은 식구이거나, 내가 다른 휴대폰에서 넣었다 */
   const namesake = block?.why === "taken" && block.by.who === me && !isMine(block.by.id);
+  /** 이름은 다른데 둘 다 홍삼이라 겹친 것 */
+  const red = (a?: string, b?: string) => !!a && !!b && !sameGift(a, b);
+  const both = block?.why === "taken" ? red(want, block.by.gift) : block?.why === "before" ? red(want, block.past.gift) : red(first?.gift, holder?.gift);
   const past = given(plan);
   /** late: 남이 먼저 찜한 것을 내가 나중에 찜했다. 바꾸는 것이 먼저다. sent: 내가 이 휴대폰에서 찜한 것이 있으면 보내기가 먼저다 */
   const late = want ? undefined : clash.find((c) => isMine(c.id));
@@ -222,9 +227,9 @@ export function FamilyDesk({ top }: { top: React.ReactNode }) {
       <div className="room">
         {top}
         <div className="hero">
-          <h1>{block?.why === "taken" ? `${josa(want, "은", "는")} ${josa(block.by.who, "이", "가")} 먼저 찜했습니다` : block?.why === "before" ? `${josa(want, "은", "는")} ${block.past.year}년에 드린 선물입니다` : block?.why === "full" ? "찜 목록이 가득 찼습니다" : want ? `${josa(want, "은", "는")} ${me ? "어느 목록에 넣을까요?" : "누가 사나요?"}` : first && holder ? (holder.who === first.who ? `${josa(first.gift, "을", "를")} 두 번 찜했습니다` : `${josa(holder.who, "과", "와")} ${josa(first.who, "이", "가")} 같은 걸 골랐습니다`) : claims.length ? `${what}, 여기까지 모였습니다` : seen ? seen.title : `${what}, 누가 뭘 사나요?`}</h1>
+          <h1>{both && block?.why === "taken" ? `${josa(block.by.who, "이", "가")} 먼저 ${josa(block.by.gift, "을", "를")} 찜했습니다` : both && block?.why === "before" ? `${block.past.year}년에 ${josa(block.past.gift, "을", "를")} 드렸습니다` : block?.why === "taken" ? `${josa(want, "은", "는")} ${josa(block.by.who, "이", "가")} 먼저 찜했습니다` : block?.why === "before" ? `${josa(want, "은", "는")} ${block.past.year}년에 드린 선물입니다` : block?.why === "full" ? "찜 목록이 가득 찼습니다" : want ? `${josa(want, "은", "는")} ${me ? "어느 목록에 넣을까요?" : "누가 사나요?"}` : first && holder ? (holder.who === first.who ? `${both ? "홍삼을" : josa(first.gift, "을", "를")} 두 번 찜했습니다` : `${josa(holder.who, "과", "와")} ${josa(first.who, "이", "가")} ${both ? "둘 다 홍삼을" : "같은 걸"} 골랐습니다`) : claims.length ? `${what}, 여기까지 모였습니다` : seen ? seen.title : `${what}, 누가 뭘 사나요?`}</h1>
           <p className="lead" role="status">
-            {block?.why === "full" ? `한 목록에는 ${MAX_CLAIMS}개까지 넣을 수 있습니다. 안 살 것을 빼고 다시 찜해 주세요.` : namesake ? "내가 넣은 것이면 그대로 두세요. 이름이 같은 다른 식구가 넣은 것이면 다른 걸로 바꿔 주세요." : block ? "다른 걸로 바꿔 적거나, 그래도 이걸로 하려면 찜하기를 누르세요." : want ? (me ? "받는 분을 고르고 찜하기를 누르세요." : "받는 분과 이름을 고르고 찜하기를 누르세요. 식구들 화면에 그 이름으로 보입니다.") : <>
+            {block?.why === "full" ? `한 목록에는 ${MAX_CLAIMS}개까지 넣을 수 있습니다. 안 살 것을 빼고 다시 찜해 주세요.` : namesake ? "내가 넣은 것이면 그대로 두세요. 이름이 같은 다른 식구가 넣은 것이면 다른 걸로 바꿔 주세요." : block ? `${both ? `${want}도 홍삼이라 또 겹칩니다. ` : ""}다른 걸로 바꿔 적거나, 그래도 이걸로 하려면 찜하기를 누르세요.` : want ? (me ? "받는 분을 고르고 찜하기를 누르세요." : "받는 분과 이름을 고르고 찜하기를 누르세요. 식구들 화면에 그 이름으로 보입니다.") : <>
               {news && `${news} `}
               {first && holder ? `${josa(holder.gift, "은", "는")} ${josa(holder.who, "이", "가")} 먼저 찜했습니다. ${late ? "내 것을 빼고 다른 걸로 찜해 주세요." : "한 사람은 다른 걸로 바꿔 주세요."}` : news ? "" : claims.length ? `겹치는 선물이 없습니다. ${sent ? "단톡방에 보내면 식구들이 마저 채웁니다." : "내 것도 찜하고 다시 보내 주세요."}` : seen ? seen.lead : fresh ? `${fresh.lead} 내 것부터 찜하고 단톡방에 보내세요.` : "먼저 찜하는 사람이 임자입니다. 내 것부터 넣고 단톡방에 보내세요."}
               {!claims.length && !news && (seen?.q || fresh) && <> <From slug={(seen?.q || fresh?.q)!} week={week} /></>}
@@ -248,8 +253,9 @@ export function FamilyDesk({ top }: { top: React.ReactNode }) {
           boxes={gave && !claims.length ? [{ key: gave.id, who: yearWord(gave.year, Number(now.slice(0, 4))), label: gave.gift, color: "moss" }] : boxes}
           mood={clash.length || seen?.again ? "blank" : claims.length ? "smile" : "side"}
           says={claims.length ? momSays(claims.map((c) => c.gift)) : seen?.again ? MOM.again : undefined}
+          door={{ at: !claims.length ? "open" : clash.length ? "stuck" : "shut", over: boxes.filter((b) => b.color === "red").length, load: claims.length, wait: LOOK }}
           empty="비어 있습니다"
-          alt={claims.length ? `장롱에 ${claims.map((c) => `${c.who} ${c.gift}`).join(", ")} 상자가 있습니다` : gave ? `장롱에 지난번에 드린 ${gave.gift} 상자가 있습니다` : "빈 장롱과 엄마 인형"}
+          alt={claims.length ? `${clash.length ? "겹친 상자에 걸려 문이 안 닫히는 " : "문이 닫힌 "}장롱에 ${claims.map((c) => `${c.who} ${c.gift}`).join(", ")} 상자가 있습니다` : gave ? `장롱에 지난번에 드린 ${gave.gift} 상자가 있습니다` : "빈 장롱과 엄마 인형"}
         />
       </div>
       <main className="page">
@@ -271,7 +277,7 @@ export function FamilyDesk({ top }: { top: React.ReactNode }) {
                 return (
                   <li key={c.id}>
                     <b>{c.who}</b>
-                    <span>{c.gift}{by && <small>{by.who === c.who ? "같은 이름으로 먼저 찜한 것이 있습니다" : `${josa(by.who, "이", "가")} 먼저 찜했습니다`}</small>}</span>
+                    <span>{c.gift}{by && <small>{by.who === c.who ? "같은 이름으로 먼저 찜한 것이 있습니다" : by.gift === c.gift ? `${josa(by.who, "이", "가")} 먼저 찜했습니다` : `${josa(by.who, "이", "가")} 먼저 찜한 ${josa(by.gift, "과", "와")} 겹칩니다`}</small>}</span>
                     <button type="button" className="link" onClick={() => drop(c)} aria-label={`${c.who} ${c.gift} 빼기`}>빼기</button>
                   </li>
                 );

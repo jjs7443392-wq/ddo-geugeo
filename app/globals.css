@@ -82,10 +82,12 @@ select { appearance: none; padding-right: 2rem; text-overflow: ellipsis;
 .acts { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; margin-top: .35rem; }
 .links { display: flex; flex-wrap: wrap; gap: .1rem 1.25rem; font-weight: 700; }
 .links .line { flex: 1 0 100%; font-weight: 600; }
+.links .link { padding: 0; }
 .links a { display: inline-grid; align-items: center; min-height: 2.75rem; }
 
 .stage { position: relative; display: flex; justify-content: center; align-items: end; max-width: 34rem; margin: 0 auto; padding-bottom: 1rem; }
-.cabinet { position: relative; width: 63%; container-type: inline-size; margin-left: -4%; filter: drop-shadow(0 .5rem .2rem rgb(60 30 10 / .28)); }
+.cabinet { position: relative; width: 63%; container-type: inline-size; margin-left: -4%; user-select: none; }
+.cabinet > img { filter: drop-shadow(0 .5rem .2rem rgb(60 30 10 / .28)); }
 .cabinet[data-full] { animation: thud .22s ease-out .86s; }
 .inside { position: absolute; left: 20.2%; right: 20.2%; top: 6.6%; bottom: 14.1%; display: flex; flex-direction: column-reverse; align-items: center; overflow: hidden; }
 .inside > p { margin: auto; color: var(--gold); font-weight: 700; font-size: max(13px, 6.6cqw); }
@@ -107,6 +109,48 @@ select { appearance: none; padding-right: 2rem; text-overflow: ellipsis;
 @keyframes drop { 0% { transform: translateY(-460%) rotate(4deg); } 82% { transform: translateY(0) rotate(var(--turn)) scaleY(.93); } 100% { transform: rotate(var(--turn)); } }
 @keyframes thud { 40% { transform: translateY(.3rem) scaleY(.992); } }
 @keyframes shake { 25% { transform: translateX(-2.5%) rotate(-1.6deg); } 75% { transform: translateX(2.5%) rotate(1.6deg); } }
+
+/*
+  장롱 문. 몸통 그림 앞에 문짝 둘을 세우고 경첩에서 돌린다. 각도는 0도가 닫힌 것, 101도가 활짝 연 것
+    겹침     상자에 걸려 --rest까지만 닫히고 튕긴다. 겹친 상자가 줄수록 --rest가 작아진다
+    안 겹침  --wait만큼 기다렸다 닫힌다
+    손       미는 동안에는 --hand가 각도다. 손을 떼면 겹친 상자에 걸리거나 닫힌다
+*/
+.doors { position: absolute; inset: 0; perspective: 400cqw; perspective-origin: 50% 40%; pointer-events: none; }
+.doors[data-hand], .doors[data-at=shut] { pointer-events: auto; cursor: pointer; touch-action: pan-y; }
+.leaf { --s: -1; position: absolute; top: 7.5%; left: 12.6%; width: 37.4%; height: 77%; transform-origin: 0 50%; transform-style: preserve-3d; transform: rotateY(calc(var(--s) * var(--hand, 101deg))); transition: transform .34s cubic-bezier(.3, .7, .3, 1); }
+.leaf[data-side=right] { --s: 1; left: auto; right: 12.6%; transform-origin: 100% 50%; }
+.leaf img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: .6cqw; backface-visibility: hidden; pointer-events: none; }
+.leaf img + img { transform: translateZ(-2.2cqw) rotateY(180deg); }
+/* 문짝의 두께 */
+.leaf::after { content: ""; position: absolute; inset: 0 0 0 auto; width: 2.2cqw; border-radius: .6cqw; background: #6a4034; transform-origin: 100% 50%; transform: rotateY(-90deg); }
+.leaf[data-side=right]::after { inset: 0 auto 0 0; transform-origin: 0 50%; transform: rotateY(90deg); }
+.doors[style*="--hand"] .leaf { transition: none; animation: none !important; }
+.doors[data-at=stuck] .leaf { transform: rotateY(calc(var(--s) * var(--rest))); animation: stuck .6s cubic-bezier(.4, 0, .5, 1); }
+.doors[data-at=stuck][data-try="1"] .leaf { animation-name: stuck-again; }
+.doors[data-at=shut] .leaf { transform: none; transition: transform .4s cubic-bezier(.55, 0, .8, .7) var(--wait, 0ms); }
+.cabinet[data-door=shut] { animation: thud .22s ease-out calc(var(--wait, 0ms) + .38s); }
+/* 문에 가리지 않게 이름을 문 사이로 옮긴다 */
+.cabinet[data-door=stuck] .box span { left: 21%; right: 15%; }
+.home .cabinet[data-door=stuck] .box { animation: jolt .42s ease-out .2s; }
+.home .cabinet[data-door=stuck][data-try="1"] .box { animation-name: jolt-again; }
+.home .cabinet .box[data-how=out] { z-index: 3; pointer-events: none; animation: out .4s cubic-bezier(.5, 0, .8, .6) forwards; }
+@keyframes stuck { 0% { transform: rotateY(calc(var(--s) * var(--from, 101deg))); } 36% { transform: rotateY(calc(var(--s) * (var(--rest) - 9deg))); } 58% { transform: rotateY(calc(var(--s) * (var(--rest) + 12deg))); } 80% { transform: rotateY(calc(var(--s) * (var(--rest) - 3deg))); } }
+@keyframes stuck-again { 0% { transform: rotateY(calc(var(--s) * var(--from, 101deg))); } 36% { transform: rotateY(calc(var(--s) * (var(--rest) - 9deg))); } 58% { transform: rotateY(calc(var(--s) * (var(--rest) + 12deg))); } 80% { transform: rotateY(calc(var(--s) * (var(--rest) - 3deg))); } }
+@keyframes jolt { 30% { transform: rotate(calc(var(--turn) - 1.6deg)) translateX(-1.6%) scale(1.03); } 65% { transform: rotate(calc(var(--turn) + 1.2deg)) translateX(1.2%); } }
+@keyframes jolt-again { 30% { transform: rotate(calc(var(--turn) + 1.6deg)) translateX(1.6%) scale(1.03); } 65% { transform: rotate(calc(var(--turn) - 1.2deg)) translateX(-1.2%); } }
+@keyframes out { 45% { transform: translate(-6%, 30%) scale(1.14); opacity: 1; margin-top: -3.7%; } 100% { transform: translate(-46%, 420%) scale(1.2) rotate(-13deg); opacity: 0; margin-top: -18.4cqw; } }
+@keyframes beckon { 45% { transform: rotateY(calc(var(--s) * 91deg)); } }
+
+/* 주마다 장롱 하나 */
+.weeks ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.4rem .9rem; max-width: 30rem; margin: .6rem 0 .4rem; }
+.page .weeks ol > li { border: 0; display: grid; justify-items: center; text-align: center; line-height: 1.35; }
+.weeks .cabinet { width: 100%; margin: 0 0 .45rem; }
+.weeks .cabinet > img { filter: drop-shadow(0 .2rem .12rem rgb(60 30 10 / .28)); }
+.weeks .box { width: calc(97% * var(--k)); animation: none; }
+.weeks .doors .leaf { animation: none; transition: none; }
+.weeks li b { font: 700 1.0625rem/1.35 var(--display); letter-spacing: -.03em; }
+.weeks li small { font-size: .9375rem; color: var(--soft); }
 
 .shop { width: 74%; display: grid; grid-template-columns: repeat(3, 1fr); container-type: inline-size; }
 .pot { position: relative; width: 128%; margin: 0 -14%; animation: drop .46s cubic-bezier(.45, 0, .7, 1) calc(var(--i) * 90ms) backwards; --turn: 0deg !important; filter: drop-shadow(0 .3rem .15rem rgb(60 30 10 / .3)); }
@@ -145,7 +189,7 @@ h1:focus { outline: none; }
 .told .main { width: 100%; max-width: 26rem; min-height: 3.75rem; padding: 0 .75rem; }
 .told .picks { width: 100%; }
 .told .links { gap: 0 1.25rem; margin-top: -.35rem; }
-.told .link { padding: 0; }
+
 div.on-floor { display: contents; }
 .told .from { color: var(--lacquer); }
 .told[data-wait] > :not(.lead, .main) { visibility: hidden; }
@@ -171,10 +215,14 @@ p.last .link::after { content: ""; position: absolute; inset: -.7rem -.4rem; }
 .home .box[data-how=away] { visibility: hidden; }
 .home .box[data-how=put] { animation: settle .22s ease-out; }
 /* 처음 열면 AI마다 권한 상자가 하나씩 떨어지고, 다 쌓이면 엄마가 말한다. 떨어지기 전 상자가 제목을 가리지 않게 장롱 안에서만 보인다 */
-.home[data-step=ask] .inside { overflow: hidden; }
-.home[data-step=ask] .box { animation: drop .46s cubic-bezier(.45, 0, .7, 1) calc(var(--i) * 110ms + .15s) backwards; }
-.home[data-step=ask] .cabinet[data-full] { animation-delay: 1.1s; }
-.home[data-step=ask] .bubble { animation-delay: 1.35s; }
+.home[data-step=ask] .cabinet[data-door=open] .inside { overflow: hidden; }
+.home[data-step=ask] .cabinet[data-door=open] .box { animation: drop .46s cubic-bezier(.45, 0, .7, 1) calc(var(--i) * 110ms + .15s) backwards; }
+.home[data-step=ask] .cabinet[data-door=open][data-full] { animation-delay: 1.1s; }
+/* 다 쌓이면 문이 한 번 까딱해서, 밀 수 있는 문인 걸 알린다 */
+.home[data-step=ask] .doors[data-at=open] .leaf { animation: beckon .7s ease-in-out 1.7s 2; }
+.home[data-step=ask] .cabinet[data-door=stuck] .box { cursor: pointer; }
+.home[data-step=ask] .cabinet[data-door=open] ~ .person .bubble { animation-delay: 1.35s; }
+.home .cabinet[data-door=stuck] ~ .person .bubble { animation-delay: .22s; }
 .home[data-step=mine] .box { animation: drop .46s cubic-bezier(.45, 0, .7, 1) backwards; }
 @keyframes settle { 0% { transform: rotate(var(--turn)) translateY(-6%); } 60% { transform: rotate(var(--turn)) scaleY(.92); } }
 .kids { --one: 6.4rem; position: absolute; z-index: 1; inset: auto 0 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, var(--one))); justify-content: center; }
@@ -521,6 +569,7 @@ details summary::-webkit-details-marker { display: none; }
   .kids { --one: 9rem; }
   .told { padding: 0; }
   .stage { max-width: none; width: 100%; padding-bottom: 2.4rem; }
+  .weeks ol { grid-template-columns: repeat(9, minmax(0, 1fr)); max-width: none; gap: 1rem; }
   .gist > ul { display: grid; grid-template-columns: 1fr 1fr; column-gap: 3rem; }
   .gist > ul > li { padding: .3rem 0; }
   .gist > ul > li > a:first-child { grid-template-columns: 8.2rem minmax(0, 1fr); }
