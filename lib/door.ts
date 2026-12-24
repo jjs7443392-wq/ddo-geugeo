@@ -32,4 +32,4 @@ export function pullable(boxes: Piled[], gone: string[], keys: string[]): string
 export const doorBy = (over: number, mood: Mood) => (over > 1 ? { at: "stuck" as const, over } : mood === "smile" ? { at: "shut" as const, wait: 1600 } : undefined);
 
 /** 걸린 문이 멈추는 각도. 겹친 상자가 하나 줄 때마다 조금씩 더 닫힌다 */
-export const restOf = (over: number) => Math.min(67, 52 + over * 2.5);
+export const restOf = (over: number) => Math.min(67, 55 + over * 2);
