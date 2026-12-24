@@ -45,7 +45,12 @@ export default async function Home() {
       <Again born={!!red} />
       <main className="page">
         {waiting && <p className="late" role="status">가장 새 답을 아직 받지 못해 {koreanDate(week)} 주의 답으로 보여 드립니다. 새 답이 오면 저절로 바뀝니다.</p>}
-        {rounds[0] && <Weeks list={weeks} slug={rounds[0].q} week={week} />}
+        {/* 할 일이 먼저다: 찾아서 찜하기, 다른 선물 둘러보기, 그다음에 왜 그런지 */}
+        <section className="own">
+          <h2>사려는 선물이 따로 있나요?</h2>
+          <p>적어 보면 다른 식구도 AI에게서 같은 이름을 들었을지 보이고, 그 자리에서 찜할 수 있습니다.</p>
+          <Search examples={examples} />
+        </section>
         {rows.length > 0 && (
           <section className="gist">
             <h2>엄마 선물은 이렇게 겹칩니다</h2>
@@ -60,11 +65,7 @@ export default async function Home() {
             )}
           </section>
         )}
-        <section className="own">
-          <h2>사려는 선물이 따로 있나요?</h2>
-          <p>적어 보면 다른 식구도 AI에게서 같은 이름을 들었을지 보이고, 그 자리에서 찜할 수 있습니다.</p>
-          <Search examples={examples} />
-        </section>
+        {rounds[0] && <Weeks list={weeks} slug={rounds[0].q} week={week} />}
         {talk && <Nobody reading={talk} questions={questions.map(({ slug, text }) => ({ slug, text }))} week={week} />}
       </main>
       <Foot week={week} />

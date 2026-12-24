@@ -8,7 +8,7 @@ import { birthCode, buyPath, calendarPath, codeOf, datesOf, DAY_NAME, giftLine, 
 import { PARENTS } from "@/lib/questions";
 import { copyText, sendText, SENT_SAY, type Sent } from "@/lib/send";
 import { COUNT } from "@/lib/story";
-import { josa, ko, koreanDate, whole } from "@/lib/words";
+import { dotDate, josa, ko, koreanDate, whole } from "@/lib/words";
 import { From } from "./From";
 import { Note } from "./Note";
 
@@ -100,7 +100,7 @@ export function YearRoom({ setup, onChange, now, red, week, alone }: Props) {
             {ORDER.map((d) => (
               <div key={d}>
                 <button type="button" aria-pressed={setup.days.includes(d)} disabled={!dates.get(d)} onClick={() => flip(d)}>
-                  <b>{DAY_NAME[d]}</b> <small>{dates.get(d) ? koreanDate(dates.get(d)!).replace("월 ", ".").replace("일", "") : "모름"}</small>
+                  <b>{DAY_NAME[d]}</b> <small>{dates.get(d) ? dotDate(dates.get(d)!) : "모름"}</small>
                 </button>
                 <span aria-hidden="true">{setup.days.includes(d) && COLORS.slice(0, setup.kids).map((c, i) => <i key={c} data-box={one ? c : "red"} style={{ "--i": i } as React.CSSProperties} />)}</span>
               </div>
@@ -130,7 +130,6 @@ export function YearRoom({ setup, onChange, now, red, week, alone }: Props) {
           </div>
         </details>
         <Basis setup={setup} red={red} week={week} />
-        {!one && year?.sooner && <p>{whole(soonerLine(year)!)}</p>}
         <Why setup={setup} year={year} red={red} week={week} />
       </div>
     </section>
@@ -248,6 +247,7 @@ function Why({ setup, year, red, week }: Pick<Props, "setup" | "red" | "week"> &
         <p><b>한 상자 {setup.pack}포.</b> {from ? `이번 주 AI 답에 나온 상자입니다.${setup.pack === MAKER_PACK ? " 정관장몰 상품에 적힌 수와도 같습니다." : ""}` : setup.pack === MAKER_PACK ? "정관장몰 상품에 적힌 수입니다." : "고르신 수로 셌습니다."}{packsSaid(red?.dose).length > 0 && " 상자의 크기를 적은 문장은 이것입니다."}</p>
         {packs.length > 0 && <ul>{packs.map(said)}</ul>}
         {gifts && <p><b>한 사람만 사면.</b> {josa(COUNT[setup.kids]!, "이", "가")} {ko(year.times)} 번이면 선물이 {gifts.all}개입니다. 드릴 때마다 한 사람만 홍삼을 사면 홍삼은 {gifts.red}개이고, {gifts.all}개에서 {gifts.red}개를 뺀 {gifts.other}개는 다른 선물이 됩니다.</p>}
+        {!setup.one && year?.sooner && <p><b>다음 해.</b> {whole(soonerLine(year)!)}</p>}
         <p><b>이어서 드십니다.</b> 앞 상자가 남아 있는데 새 상자가 오면 이어서 드시는 것으로 셌습니다. 홍삼이 나쁘다는 말이 아니라, 형제끼리 말하지 않으면 이만큼 쌓인다는 셈입니다.</p>
         {red && (
           <>

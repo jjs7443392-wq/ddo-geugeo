@@ -143,17 +143,25 @@ select { appearance: none; padding-right: 2rem; text-overflow: ellipsis;
 @keyframes beckon { 45% { transform: rotateY(calc(var(--s) * 91deg)); } }
 
 /* 주마다 장롱 하나 */
-.weeks ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.4rem .9rem; max-width: 30rem; margin: .6rem 0 .4rem; }
-.page .weeks ol > li { border: 0; display: grid; justify-items: center; text-align: center; line-height: 1.35; }
-.weeks .cabinet { width: 100%; margin: 0 0 .45rem; }
+.weeks ol { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .3rem 0; max-width: 34rem; margin: .4rem -.45rem 0; }
+.page .weeks li:nth-child(n) { border: 0; padding: 0; }
+.weeks li button { display: grid; justify-items: center; width: 100%; padding: .5rem 0 .35rem; background: none; line-height: 1.35; transition: background .15s; }
+.weeks li button:hover { background: rgb(255 253 244 / .45); }
+.weeks li button[aria-pressed=true] { background: var(--paper); }
+.weeks .cabinet { width: 78%; margin: 0 0 .35rem; }
 .weeks .cabinet > img { filter: drop-shadow(0 .2rem .12rem rgb(60 30 10 / .28)); }
 .weeks .box { width: calc(97% * var(--k)); animation: none; }
 .weeks .doors .leaf { animation: none; transition: none; }
 .weeks li b { font: 700 1.0625rem/1.35 var(--display); letter-spacing: -.03em; }
-.weeks li small { font-size: .9375rem; color: var(--soft); }
+.weeks li small { font-size: .9375rem; color: var(--soft); white-space: nowrap; }
 .weeks .from { white-space: normal; }
-.weeks details ul { max-width: 38rem; padding: .25rem 0 .75rem; }
-.weeks details li { padding: .35rem 0; font-size: .9375rem; }
+.weeks .who { max-width: 38rem; padding: .8rem 1rem .75rem; background: var(--paper); border-radius: .55rem; }
+.weeks .who ul { display: grid; gap: .3rem; padding-top: .4rem; }
+.weeks .who li { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr); align-items: baseline; gap: .75rem; line-height: 1.4; }
+.weeks .who li span { font-size: .9375rem; }
+.weeks .who li b { font-size: 1rem; }
+.weeks .who li[data-on] b { color: var(--red); }
+.weeks .who .fine { padding-top: .35rem; }
 
 .shop { width: 74%; display: grid; grid-template-columns: repeat(3, 1fr); container-type: inline-size; }
 .pot { position: relative; width: 128%; margin: 0 -14%; animation: drop .46s cubic-bezier(.45, 0, .7, 1) calc(var(--i) * 90ms) backwards; --turn: 0deg !important; filter: drop-shadow(0 .3rem .15rem rgb(60 30 10 / .3)); }
@@ -451,6 +459,7 @@ p.last .link::after { content: ""; position: absolute; inset: -.7rem -.4rem; }
   .days b { font-size: .8125rem; }
   .days span { gap: .15rem; }
   .gifts { font-size: .9375rem; }
+  .weeks li small { letter-spacing: -.06em; }
   .line { grid-template-columns: 4.2rem; }
   .by .bubble { max-width: 5.8rem; padding: .5rem .6rem .4rem; font-size: 1.1rem; }
   .line button, .line select { font-size: 1rem; }

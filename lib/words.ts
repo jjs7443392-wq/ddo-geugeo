@@ -34,6 +34,8 @@ export function koreanDate(date: string): string {
   const [, month, day] = date.split("-").map(Number);
   return `${month}월 ${day}일`;
 }
+/** 좁은 칸에 적는 날짜: "12.20" */
+export const dotDate = (date: string) => koreanDate(date).replace("월 ", ".").replace("일", "");
 /** 날짜가 줄 끝에서 "1월"과 "27일"로 갈라지지 않게 붙인다 */
 export const whole = (text: string) => text.replace(/월 (?=\d)/g, "월\u00a0");
 export function koreanDay(date: string): string {

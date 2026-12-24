@@ -169,7 +169,7 @@ const loadWeek = unstable_cache(
     });
     return raw && sound(raw) && raw.week_start === week ? weekOf(toQuestion(raw), week) : null;
   },
-  ["week-2"],
+  ["week-3"],
   { revalidate: HOUR * 24 * 120 },
 );
 

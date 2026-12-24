@@ -101,10 +101,13 @@ describe("문이 걸리는 까닭", () => {
 });
 
 describe("아홉 주의 장롱", () => {
-  const week = (over: Partial<Week> = {}): Week => ({ week: WEEK, known: 6, top: "꽃", same: 6, all: 20, hit: 20, ...over });
+  const week = (over: Partial<Week> = {}): Week => ({ week: WEEK, known: 6, top: "꽃", same: 6, all: 20, hit: 20, said: [], blank: [], ...over });
   const ask = (raw: unknown) => toQuestion(raw as RawResults);
   test("한 주의 답에서 셋씩 짝지은 경우와 그 가운데 겹치는 경우를 모두 센다", () => {
-    expect(weekOf(ask(results()), WEEK)).toEqual({ week: WEEK, known: 6, top: "홍삼나라", same: 6, all: 20, hit: 20 });
+    const mom = weekOf(ask(results()), WEEK)!;
+    expect(mom).toMatchObject({ week: WEEK, known: 6, top: "홍삼나라", same: 6, all: 20, hit: 20, blank: [] });
+    // 화면에서 누구나 다시 셀 수 있게, 센 이름을 AI마다 하나씩 그대로 둔다
+    expect([mom.said.length, new Set(mom.said.map((s) => s.ai)).size, new Set(mom.said.map((s) => s.gift))]).toEqual([6, 6, new Set(["홍삼나라"])]);
     // 여섯 가운데 둘(언덕 와인)만 같다: 그 둘이 함께 든 경우는 나머지 넷 가운데 하나를 고르는 4가지
     expect(weekOf(ask(results("food-wine-best-wine-gift")), WEEK)).toMatchObject({ all: 20, hit: 4, same: 2 });
   });
@@ -121,7 +124,14 @@ describe("아홉 주의 장롱", () => {
   test("모인 주가 넷이 안 되면 걸지 않고, 되면 새 주부터 하나씩 건다", () => {
     const draw = (n: number) => renderToStaticMarkup(h(Weeks, { list: Array.from({ length: n }, (_, i) => week({ week: `2026-11-0${i + 1}` })), slug: "x", week: WEEK }));
     expect(draw(3)).toBe("");
-    expect(draw(4).match(/<b>11월 \d일<\/b>/g)).toEqual(["<b>11월 4일</b>", "<b>11월 3일</b>", "<b>11월 2일</b>", "<b>11월 1일</b>"]);
+    expect(draw(4).match(/<b>11\.\d<\/b>/g)).toEqual(["<b>11.4</b>", "<b>11.3</b>", "<b>11.2</b>", "<b>11.1</b>"]);
+  });
+  test("처음에는 가장 새 주의 답을 펼쳐 두고, 첫 추천을 모르는 AI는 뺐다고 적는다", () => {
+    const list = Array.from({ length: 4 }, (_, i) => week({ week: `2026-11-0${i + 1}`, said: [{ ai: "ChatGPT", gift: `꽃${i + 1}` }], blank: i === 3 ? ["Gemini"] : [] }));
+    const html = renderToStaticMarkup(h(Weeks, { list, slug: "x", week: WEEK }));
+    expect(html.match(/<div hidden="">/g)).toHaveLength(3);
+    expect(html).toMatch(/<div><h3>11월 4일 주에 맨 먼저 권한 이름<\/h3>.*?꽃4.*?Gemini는 맨 먼저 권한 이름이 기록에 없어 뺐습니다/);
+    expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
   });
 
   describe("GenRank.com에서 받기", () => {

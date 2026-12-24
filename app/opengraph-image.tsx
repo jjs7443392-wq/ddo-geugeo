@@ -6,7 +6,7 @@ import { firstBy, head } from "@/lib/shape";
 import { COUNT, deal, MOM, roundsOf } from "@/lib/story";
 import { homeTitle, leadOf } from "@/lib/verdict";
 
-export const alt = "같은 선물 상자에 걸려 문이 안 닫힌 엄마 장롱 앞에서 엄마 점토 인형이 또 그거냐고 묻는 그림";
+export const alt = "같은 브랜드 상자에 걸려 문이 안 닫힌 엄마 장롱 앞에서 엄마 점토 인형이 또 그거냐고 묻는 그림";
 export const size = OG_SIZE;
 export const contentType = "image/png";
 export const revalidate = 3600;

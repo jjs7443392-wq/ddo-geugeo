@@ -281,7 +281,7 @@ export function Story({ weeks = [], rounds, week, title, top, year, onCount }: P
                   </>
                 ) : door.at === "stuck" ? (
                   <>
-                    <p role="status">{often ? <>형제 셋이 서로 다른 AI에게 물으면 <a href="#weeks">{often}{often !== "모두" && "은"}</a> 같은 브랜드가 겹칩니다. <small>지난 {ko(past.weeks)} 주의 답에서 {past.all}가지 가운데 {past.hit}가지입니다. 상자를 눌러 하나씩 빼도 됩니다.</small></> : <>형제가 저마다 AI에게 물어 그대로 사면 이렇게 됩니다. <small>상자를 눌러 하나씩 빼도 됩니다.</small></>}</p>
+                    <p role="status">{often ? <>형제 셋이 저마다 다른 AI에게 묻는 경우를 다 세면 <a href="#weeks">{often}{often !== "모두" && "은"}</a> 같은 브랜드가 겹칩니다. <small>지난 {ko(past.weeks)} 주의 AI 답으로 센 것입니다. 상자를 눌러 하나씩 빼도 됩니다.</small></> : <>형제가 저마다 AI에게 물어 그대로 사면 이렇게 됩니다. <small>상자를 눌러 하나씩 빼도 됩니다.</small></>}</p>
                     <button type="button" className="main" onClick={() => pull(spare(stay).map((b) => b.ai))}>{stay.length - spare(stay).length === 1 ? "하나만 남기기" : "겹친 상자 빼기"}</button>
                     <p className="links"><button type="button" className="link" onClick={() => back("count")}>우리 집 남매 수로 해 보기</button></p>
                   </>
