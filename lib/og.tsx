@@ -94,7 +94,7 @@ export async function calendarImage({ title, lead, boxes, pack, says, one }: { t
 
 /** 첫 화면의 공유 그림: 흔들고 나서 뚜껑을 연 상자. 막대는 화면과 같은 물리로 굴려 놓고, 수도 오늘 남은 포 그대로다. */
 export async function shakeImage({ title, lead, left, all, week, says }: { title: string; lead: string; left: number; all: number; week: string; says: string }) {
-  const [font, person] = await Promise.all([asset("gmarket-sans-bold.ttf"), picture("mom-side")]);
+  const [font, person, box] = await Promise.all([asset("gmarket-sans-bold.ttf"), picture("mom-side"), picture("tray")]);
   const [w, h] = [560, 368];
   const tray: Tray = { w, h, x0: w * 0.062, x1: w * 0.938, rim: 0, floor: h * 0.925, wall: w * 0.062 };
   // 같은 주에는 늘 같은 모양이 나오게 정해진 차례의 수로 흔든다
@@ -109,7 +109,7 @@ export async function shakeImage({ title, lead, left, all, week, says }: { title
     const [nx, ny] = [-Math.sin(turn) * pile.r * 0.9, Math.cos(turn) * pile.r * 0.9];
     return `<path d="M${ax} ${ay}L${bx} ${by}" stroke="#8d1512" stroke-width="${(pile.r * 2).toFixed(1)}" stroke-linecap="round"/><path d="M${ax} ${(Number(ay) - pile.r * 0.22).toFixed(1)}L${bx} ${(Number(by) - pile.r * 0.22).toFixed(1)}" stroke="#d8372f" stroke-width="${(pile.r * 1.35).toFixed(1)}" stroke-linecap="round"/><path d="M${(tx - nx).toFixed(1)} ${(ty - ny).toFixed(1)}L${(tx + nx).toFixed(1)} ${(ty + ny).toFixed(1)}" stroke="#e8b04a" stroke-width="3"/>`;
   }).join("");
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" rx="10" fill="#c4231f"/><rect x="${w * 0.062}" width="${w * 0.876}" height="${h * 0.925}" rx="5" fill="#45200f"/>${sticks}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${sticks}</svg>`;
   return new ImageResponse(
     <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", background: "#cdd8b8", color: "#34180f", fontFamily: "Gmarket" }}>
       <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 130, background: "#d9b373", borderTop: "14px solid #b98d4c", display: "flex" }} />
@@ -119,6 +119,8 @@ export async function shakeImage({ title, lead, left, all, week, says }: { title
         <div style={{ width: 480, fontSize: 28, lineHeight: 1.45, marginTop: 24, wordBreak: "keep-all" }}>{fit(lead)}</div>
       </div>
       <img src={person} width={250} height={352} style={{ position: "absolute", left: 850, top: 24 }} />
+      {/* 점토 상자 그림은 앞면보다 모서리만큼 크다(app/shake.css와 같은 비) */}
+      <img src={box} width={574} height={388} style={{ position: "absolute", left: 589, top: 199 }} />
       <img src={`data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`} width={w} height={h} style={{ position: "absolute", left: 596, top: 212 }} />
       <div style={{ position: "absolute", left: 640, top: 70, display: "flex", padding: "20px 30px 16px", borderRadius: 34, background: "#fffdf3", fontSize: 46, letterSpacing: -2, boxShadow: "0 6px 6px rgba(60, 30, 10, .22)" }}>{says}</div>
       <div style={{ position: "absolute", left: 64, bottom: 40, display: "flex", fontSize: 24 }}>{`출처: GenRank.com, ${week.slice(0, 4)}년 ${koreanDate(week)} 주`}</div>
