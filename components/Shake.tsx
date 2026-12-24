@@ -1,0 +1,267 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { outIcs } from "@/lib/calendar";
+import { addDays, today } from "@/lib/dates";
+import { packsSaid, type Dose } from "@/lib/dose";
+import { DAY_NAME, lastTime, leftOf, ORDER, type Birth, type Given } from "@/lib/hongsam";
+import { PARENTS } from "@/lib/questions";
+import { sendText, type Sent } from "@/lib/send";
+import { after, arrived, boxFrom, boxNote, boxOf, codeOfBox, howLine, poured, sample, shaken, sizeLine, type Buy } from "@/lib/shake";
+import { savedBirth, savedLeft, saveLeft } from "@/lib/store";
+import { COUNT, MOM } from "@/lib/story";
+import { josa, ko, koreanDate, wantPath, whole } from "@/lib/words";
+import { From } from "./From";
+import { Play } from "./play";
+
+/** closed: 닫힌 상자, open: 흔들어 연 상자, day: 다음에 드리는 날까지 넘긴 뒤, 그다음은 새로 산 상자를 부은 뒤 */
+type Step = "closed" | "open" | "day" | Buy;
+type Say = { title: string; lead: string };
+/** 누구의 상자인지: 보기로 둔 것, 이 휴대폰에 적어 둔 우리 집 것, 식구가 단톡방에 보낸 것 */
+type Whose = "sample" | "ours" | "sent";
+const SAID: Record<Sent, string> = { sent: "보냈습니다. 식구가 열면 똑같은 상자가 나오고, 흔들면 소리가 납니다.", copied: "글과 주소를 복사했습니다. 단톡방에 붙여 넣으세요.", stopped: "", failed: "복사하지 못했습니다. 주소창의 주소를 길게 눌러 보내 주세요." };
+
+type Props = {
+  dose: Dose | null;
+  /** 찜할 때 적을 이름 */
+  gift: string;
+  /** "AI 여섯 곳이 모두 정관장부터 권합니다." 겹치지 않은 주에는 없음 */
+  ahead: string | null;
+  week: string;
+  top: React.ReactNode;
+  now: string;
+};
+
+/** 사기 전에 흔들어 보는 상자. 지난번에 드린 홍삼이 오늘 몇 포 남았는지 소리와 움직임으로 먼저 알려 준다 */
+export function Shake({ dose, gift, ahead, week, top, now: built }: Props) {
+  const [now, setNow] = useState(built);
+  const [birth, setBirth] = useState<Birth | null>(null);
+  const [whose, setWhose] = useState<Whose>("sample");
+  const [given, setGiven] = useState<Given>(() => sample(dose, built));
+  const [step, setStep] = useState<Step>("closed");
+  const [busy, setBusy] = useState(false);
+  const [count, setCount] = useState("");
+  const [lift, setLift] = useState(0);
+  const [note, setNote] = useState("");
+  /** 열어 둔 화면에서 식구가 보낸 다른 상자를 누르면 새로 연다 */
+  const [turn, setTurn] = useState(0);
+  const [hand, setHand] = useState(false);
+  /** 화면을 누르지 않고 흔들기부터 해서 아직 소리가 안 나는지 */
+  const [mute, setMute] = useState(false);
+  const play = useRef<Play | null>(null);
+  const [canvas, tray, mover, lid] = [useRef<HTMLCanvasElement>(null), useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null), useRef<HTMLImageElement>(null)];
+  const from = useRef<{ x: number; y: number } | null>(null);
+
+  const box = boxOf(given, birth, now);
+  /** 이번에도 지난번에 사 온 사람 수만큼. 혼자 드렸으면 둘이 겹치는 것부터 */
+  const kids = Math.max(2, given.boxes);
+
+  useEffect(() => {
+    const [day, was, born] = [today(), savedLeft(), savedBirth()];
+    const sent = boxFrom(window.location.hash, day);
+    const g = sent ?? was ?? sample(dose, day);
+    setNow(day);
+    setBirth(born);
+    setWhose(sent ? "sent" : was ? "ours" : "sample");
+    setGiven(g);
+    const p = new Play({ canvas: canvas.current!, tray: tray.current!, mover: mover.current!, lid: lid.current! }, window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    const { left, all } = leftOf(g, day);
+    p.fill(left, all);
+    p.onShaken = () => {
+      setHand(p.sensing);
+      setMute(!p.heard);
+      setStep((s) => (s === "closed" ? "open" : s));
+    };
+    play.current = p;
+    setStep("closed");
+    setBusy(false);
+    setLift(0);
+    const again = () => setTurn((n) => n + 1);
+    window.addEventListener("hashchange", again);
+    return () => {
+      window.removeEventListener("hashchange", again);
+      p.destroy();
+    };
+  }, [dose, turn]);
+
+  /** 화면 어디를 눌러도 소리와 기울기를 켠다 */
+  function allow() {
+    setMute(false);
+    void play.current?.allow().then(() => setHand(!!play.current?.sensing));
+  }
+  function start() {
+    const p = play.current;
+    if (!p) return setStep("open");
+    p.shake();
+    if (step !== "closed") return;
+    setBusy(true);
+    setTimeout(() => (setStep("open"), setBusy(false)), 900);
+  }
+  function untilNext() {
+    setNote("");
+    const n = box.next!;
+    setBusy(true);
+    const each = given.eaters;
+    play.current?.eat(
+      box.left - n.left,
+      (done) => setCount(`${koreanDate(addDays(now, Math.min(n.days, Math.ceil(done / each))))}, ${box.left - done}포`),
+      () => (setCount(""), setBusy(false), setStep("day")),
+    );
+  }
+  function buy(how: Buy) {
+    setNote("");
+    const p = play.current;
+    const { added, total } = after(box, given, how, kids);
+    if (how === "each") {
+      setBusy(true);
+      p?.pour(added, () => {
+        setBusy(false);
+        setStep("each");
+        setLift(total > box.all ? Math.max(18, p.peak()) : 0);
+        setTimeout(() => p.knock(), 380);
+      });
+      return;
+    }
+    setLift(0);
+    setStep(how);
+    p?.keep(added);
+    p?.close();
+    setTimeout(() => p?.knock(), 420);
+  }
+  /** 상자를 새로 채우고 처음이나 흔든 다음으로 돌아간다 */
+  function reset(g: Given, to: Step = "open", born = birth) {
+    const { left, all } = leftOf(g, now);
+    setGiven(g);
+    setBirth(born);
+    setStep(to);
+    setBusy(false);
+    setCount("");
+    setLift(0);
+    setNote("");
+    play.current?.fill(left, all);
+  }
+  function change(next: Partial<Given>) {
+    const g = { ...given, ...next };
+    saveLeft(g);
+    setWhose("ours");
+    reset(g);
+    play.current?.shake(500);
+  }
+  async function tell() {
+    const code = codeOfBox(given);
+    // 복사하지 못하면 주소창에서 바로 보낼 수 있게 상자를 주소에도 담아 둔다
+    window.history.replaceState(null, "", code);
+    setNote(SAID[await sendText(boxNote(box, given), `${window.location.origin}/${code}`)]);
+  }
+  function save() {
+    const file = new Blob([outIcs({ out: leftOf(given, now).out, link: `${window.location.origin}/`, from: now, at: Date.now() })], { type: "text/calendar;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(file);
+    a.download = "엄마 홍삼 떨어지는 날.ics";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+    setNote("달력 파일을 만들었습니다. 받은 파일을 열면 그날 아침 9시에 알려 드립니다.");
+  }
+
+  const how = step === "each" || step === "one" || step === "rest" ? step : null;
+  const say: Say =
+    step === "closed"
+      ? { title: "엄마 댁 홍삼, 사기\u00a0전에 흔들어\u00a0보세요", lead: `${{ sample: "지난번에 드린 게 아직 남았을지 모릅니다.", ours: "적어 두신 우리 집 상자입니다.", sent: "식구가 단톡방에 보낸 상자입니다." }[whose]} 휴대폰을 흔들면 남은 만큼 소리가 납니다.` }
+      : step === "open" ? shaken(box, given, now) : step === "day" ? arrived(box, given) : poured(box, given, how!, kids);
+  const seen = step === "closed" || step === "open" ? box.left : step === "day" ? box.next!.left : after(box, given, how!, kids).total;
+  const mom = step === "each" ? { mood: "blank", says: MOM.all } : step === "one" ? { mood: "smile", says: MOM.mine } : step === "rest" ? { mood: "smile", says: "이번엔 뭐니?" } : { mood: step === "day" && box.next!.left > 0 ? "side" : "smile", says: "" };
+  const again = <button type="button" className="main" onClick={() => buy("each")} disabled={busy}>{busy ? "들고 오는 중" : `${josa(COUNT[kids]!, "이", "가")} 또 사 오면?`}</button>;
+  const sizes = sizeLine(dose);
+  const day = box.next?.name ?? "";
+
+  return (
+    <section className="shake" data-step={step} data-busy={busy || undefined} onClickCapture={allow}>
+      {top}
+      <div className="speak" aria-live="polite">
+        <h1>{whole(say.title)}</h1>
+        <p>{whole(say.lead)}</p>
+      </div>
+      <div
+        className="table"
+        onPointerDown={(e) => {
+          if (e.pointerType === "mouse" && e.button) return;
+          from.current = { x: e.clientX, y: e.clientY };
+          e.currentTarget.setPointerCapture(e.pointerId);
+          allow();
+        }}
+        onPointerMove={(e) => from.current && play.current?.drag({ x: e.clientX - from.current.x, y: e.clientY - from.current.y })}
+        onPointerUp={() => ((from.current = null), play.current?.drag(null))}
+        onPointerCancel={() => ((from.current = null), play.current?.drag(null))}
+      >
+        <img className="peek" src={`/clay/mom-${mom.mood}.webp`} width={400} height={563} alt="" draggable={false} />
+        {mom.says && <span className="word">{mom.says}</span>}
+        <div className="mover" ref={mover}>
+          <div className="tray" ref={tray} />
+          <canvas ref={canvas} role="img" aria-label={step === "closed" ? "닫힌 홍삼 상자" : `홍삼 ${seen}포가 든 상자`} />
+          <div className="face"><b>{whose === "ours" ? "우리 집" : "엄마 댁"} 홍삼</b><span>{given.day === "other" ? koreanDate(given.date) : DAY_NAME[given.day]}에 드린 {ko(given.boxes)}&nbsp;상자</span></div>
+          <div className="lid" ref={lid} style={{ "--lift": `${-lift}px` } as React.CSSProperties} data-on={step === "closed" || step === "one" || step === "rest" || step === "each" || undefined} data-tilt={lift > 0 || undefined} />
+        </div>
+        {count && <p className="tally" aria-hidden="true">{whole(count)}</p>}
+      </div>
+      <div className="ground">
+      <div className="acts">
+        {step === "closed" && <button type="button" className="main" onClick={start} disabled={busy}>{busy ? "흔드는 중" : "흔들어 보기"}</button>}
+        {step === "open" && (box.left > 0 && box.next ? <button type="button" className="main" onClick={untilNext} disabled={busy}>{day}까지 하루 한 포씩</button> : again)}
+        {step === "day" && again}
+        {step === "each" && <><button type="button" className="main" onClick={() => buy("one")}>한 사람만 사기</button><button type="button" className="sub" onClick={() => buy("rest")}>다른 선물로</button></>}
+        {step === "one" && <><Link className="main" href={wantPath(gift)}>내가 산다고 찜하기</Link><button type="button" className="sub" onClick={() => buy("rest")}>다른 선물로</button></>}
+        {step === "rest" && <><Link className="main" href={`/q/${PARENTS}#alone`}>한 곳만 말한 선물 보기</Link><button type="button" className="sub" onClick={() => buy("one")}>한 사람만 사기</button></>}
+        {(step === "open" || step === "day") && <button type="button" className="link" onClick={start} disabled={busy}>다시 흔들기</button>}
+      </div>
+      <p className="fine src-line" role="status">
+        {note ? note
+          : step === "closed" ? "소리를 켜 두세요. 휴대폰이 없으면 상자를 잡고 흔들어도 됩니다."
+          : mute ? "화면을 한 번 누르고 다시 흔들면 소리도 납니다."
+          : step === "open" ? <>{sizes ?? "답에 상자 크기가 없는 주라 제조사 상품의 30포로 셌습니다."} {sizes && <From slug={PARENTS} week={week} />}{hand && " 휴대폰을 기울이면 한쪽으로 쏠립니다."}</>
+          : step === "day" ? howLine(given)
+          : ahead ? <>엄마 선물을 물으면 {ahead} <From slug={PARENTS} week={week} /> <Link href="/door">저마다 물어보면?</Link></> : howLine(given)}
+      </p>
+      {step !== "closed" && <div className="more">
+        <details className="ours">
+          <summary>{whose === "ours" ? "우리 집 상자 고치기" : "우리 집으로 바꾸기"}</summary>
+          <Ours given={given} birth={birth} dose={dose} now={now} onChange={change} />
+          <p className="fine">이 휴대폰에만 적어 둡니다.{whose === "ours" && <> <button type="button" className="link" onClick={() => { saveLeft(null); setWhose("sample"); reset(sample(dose, now)); }}>지우기</button></>}</p>
+          {box.left > 0 && <button type="button" className="sub" onClick={save}>떨어지는 날 휴대폰 달력에 넣기</button>}
+        </details>
+        {step !== "open" && <button type="button" className="link" onClick={tell}>이 상자, 단톡방에 보내기</button>}
+        {how && <button type="button" className="link" onClick={() => reset(given, "closed")}>처음부터</button>}
+      </div>}
+      </div>
+    </section>
+  );
+}
+
+/** 우리 집 상자: 마지막으로 드린 날, 상자 수, 한 상자의 포 수, 드시는 분 */
+function Ours({ given, birth, dose, now, onChange }: { given: Given; birth: Birth | null; dose: Dose | null; now: string; onChange: (g: Partial<Given>) => void }) {
+  const [other, setOther] = useState(false);
+  const past = ORDER.flatMap((day) => {
+    const date = lastTime(day, birth, now);
+    return date ? [{ day, date }] : [];
+  }).sort((a, b) => (a.date < b.date ? 1 : -1));
+  const packs = [...new Set([given.pack, ...packsSaid(dose).map((p) => p.count), 30])].sort((a, b) => a - b).slice(0, 4);
+  const asks = other || given.day === "other";
+  const row = (label: string, list: number[], at: number, unit: (n: number) => string, set: (n: number) => void) => (
+    <div className="line" role="group" aria-label={label}>
+      <span>{label}</span>
+      {list.map((n) => <button type="button" key={n} aria-pressed={at === n} onClick={() => set(n)}>{unit(n)}</button>)}
+    </div>
+  );
+  return (
+    <>
+      <div className="chips" role="group" aria-label="홍삼을 마지막으로 드린 날">
+        {past.map(({ day, date }) => <button type="button" key={day} aria-pressed={!asks && given.day === day} onClick={() => (setOther(false), onChange({ day, date }))}>{DAY_NAME[day]} <small>{koreanDate(date)}</small></button>)}
+        <button type="button" aria-pressed={asks} onClick={() => setOther(true)}>다른 날</button>
+      </div>
+      {asks && <label className="own-day">드린 날 <input type="date" max={now} value={given.day === "other" ? given.date : ""} onChange={(e) => e.target.value && e.target.value <= now && onChange({ day: "other", date: e.target.value })} /></label>}
+      {row("모두", [1, 2, 3, 4], given.boxes, (n) => `${n}상자`, (boxes) => onChange({ boxes }))}
+      {row("한 상자", packs, given.pack, (n) => `${n}포`, (pack) => onChange({ pack }))}
+      {row("드시는 분", [1, 2], given.eaters, (n) => `${ko(n)}\u00a0분`, (eaters) => onChange({ eaters }))}
+    </>
+  );
+}

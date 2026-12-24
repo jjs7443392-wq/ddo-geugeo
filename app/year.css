@@ -1,0 +1,116 @@
+/* 홍삼 달력(/calendar, /door): 벽에 건 달력과 아래에서 고르는 칸 */
+div.on-floor { display: contents; }
+.year { --ginseng: var(--red); --deep: #951512; position: relative; isolation: isolate; padding-top: 1.75rem; overflow: hidden; }
+.year[data-one] { --ginseng: var(--teal); --deep: #0e3b35; }
+.hung { position: relative; z-index: 1; width: min(100% - 1.75rem, 34rem); margin: 0 auto; container-type: inline-size; }
+.nail { display: block; width: 46%; margin: 0 auto -.45rem; }
+.rail { position: relative; z-index: 1; width: calc(100% + .75rem); max-width: none; margin: 0 -.375rem; filter: drop-shadow(0 .25rem .15rem rgb(60 30 10 / .35)); }
+.sheet { margin-top: -3.4%; padding: 1.3rem .875rem 1rem; background: #fffdf3; border-radius: 0 0 .3rem .3rem; box-shadow: 0 3px 0 -1px #f3edd8, 0 4px 0 -1px #c4b994, 0 7px 0 -2px #f3edd8, 0 8px 0 -2px #c4b994, 0 1.1rem 1.1rem -.4rem rgb(60 30 10 / .4); }
+.big { font-size: 1.0625rem; line-height: 1.4; letter-spacing: -.02em; }
+.big > span > span { display: block; }
+.big b { display: block; margin: .1rem 0 .25rem -.04em; color: var(--ginseng); transition: color .5s; font-size: 17.4cqi; line-height: 1.02; letter-spacing: -.06em; white-space: nowrap; }
+/* 수는 글자로 적혀 있다. 차오르거나 바뀌는 동안만 글자를 감추고 CSS가 센다 */
+.big i { font-style: normal; counter-reset: n var(--count); }
+.year:is([data-play=fill], [data-play=turn]) .big i::before { content: counter(n); }
+.year:is([data-play=fill], [data-play=turn]) .big i span { display: none; }
+/* 한 사람만 사면? 장롱에 든 것과 같은 점토 상자를 그대로 누른다. 끈이 있는 끝은 그대로 두고 가운데만 늘인다 */
+.swap { -webkit-tap-highlight-color: transparent; --high: 4.9rem; position: relative; display: grid; align-items: center; width: calc(100% + .5rem); height: var(--high); margin: .45rem -.25rem .1rem; padding: .55rem calc(var(--high) * .9) 0 1.15rem; border: 0 solid transparent; background: none; color: #fff; text-align: left; font: 700 clamp(1.3rem, 6.6vw, 1.6rem)/1.1 var(--display); letter-spacing: -.04em; white-space: nowrap;
+  border-image: url("/clay/box-teal.webp") 0 132 0 24 fill / 0 calc(var(--high) * .863) 0 calc(var(--high) * .157); filter: drop-shadow(0 .3rem .12rem rgb(60 30 10 / .32)); transition: transform .12s, filter .12s; }
+.swap[data-box=red] { border-image-source: url("/clay/box-red.webp"); }
+.swap:hover { filter: drop-shadow(0 .3rem .12rem rgb(60 30 10 / .32)) brightness(1.08); }
+.swap:active { transform: translateY(.16rem); filter: drop-shadow(0 .1rem .08rem rgb(60 30 10 / .4)); }
+.swap[data-ready] { animation: nudge .55s ease-in-out .5s 2; }
+.days { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .3rem; margin: .6rem 0 .15rem; }
+/* 그날 들고 오는 상자. 달력 칸의 상자와 같은 모양이다 */
+.days span { display: flex; justify-content: center; gap: .22rem; height: 1.7rem; padding-top: .35rem; }
+.days i { flex: 0 1 1.2rem; height: 1.2rem; border-radius: 22%; background: linear-gradient(90deg, transparent 38%, var(--gold) 38% 62%, transparent 62%) var(--box); box-shadow: inset 0 -.14rem 0 rgb(0 0 0 / .26); transition: background-color .3s calc(var(--i) * 90ms); }
+.days i[data-box=red] { --box: var(--red); }
+.days i[data-box=teal] { --box: var(--teal); }
+.days i[data-box=plum] { --box: #7d4b85; }
+.days i[data-box=ochre] { --box: #b9761a; }
+.days i[data-box=blue] { --box: #2a6a96; }
+.year[data-play=turn] .days i { animation: hop .4s ease-out calc(var(--i) * 90ms); }
+.gifts { margin: .1rem 0 .85rem; text-align: center; font: 700 1.0625rem/1.4 var(--display); letter-spacing: -.04em; }
+.days button { display: grid; align-content: center; justify-items: center; width: 100%; min-height: 2.9rem; padding: 0; border: 2px solid var(--lacquer); background: none; line-height: 1.2; transition: background .15s, color .15s; }
+.days b { font: 700 .9375rem/1.25 var(--display); letter-spacing: -.04em; }
+.days small { color: inherit; font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.days [aria-pressed=true] { background: var(--lacquer); color: #fffdf3; }
+.months { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem .9rem; }
+.month p { display: flex; justify-content: space-between; align-items: baseline; gap: .2rem; margin-bottom: .2rem; white-space: nowrap; }
+.month b { font: 700 1.125rem/1.3 var(--display); letter-spacing: -.04em; }
+.month small { font-size: .8125rem; font-weight: 700; color: var(--deep); letter-spacing: -.04em; }
+.month p span { font-size: .8125rem; color: var(--soft); }
+.month div { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.month i { aspect-ratio: 1; border-radius: 24%; background: #f1ecd9; box-shadow: inset 0 0 0 1px #b9ad87; transition: background-color .3s calc(var(--d, 0) * 1ms), box-shadow .3s calc(var(--d, 0) * 1ms); }
+.month i[data-on=no] { background: radial-gradient(circle, #cbc19f 0 14%, transparent 17%); box-shadow: none; }
+.month i[data-on=red] { background: var(--ginseng); box-shadow: inset 0 -.12rem 0 var(--deep); }
+.month i[data-on=gift] { background: linear-gradient(90deg, transparent 34%, var(--gold) 34% 66%, transparent 66%) var(--ginseng); box-shadow: 0 0 0 1.5px var(--lacquer); }
+.year[data-play=fill] .big i { animation: count 1.7s linear .25s backwards; }
+.year[data-play=fill] .month i:is([data-on=red], [data-on=gift]) { animation: fill .2s ease-out calc(var(--d) * 4ms + 250ms) backwards; }
+.year[data-play=wave] .month i:is([data-on=red], [data-on=gift]) { animation: wave .3s ease-out calc(var(--d) * 4ms + 400ms); }
+/* 저마다와 한 사람만 사이를 오갈 때: 첫날부터 차례로 빠지거나 차고, 수도 같은 빠르기로 센다 */
+.year[data-play=turn] .big i { transition: --count 1.1s linear .1s; }
+.year[data-play=turn] .month i { transition-delay: calc(var(--d, 0) * 3ms + 100ms); }
+.year[data-play=turn] .month i:not([data-on]) { animation: gone .3s ease-in calc(var(--d, 0) * 3ms + 100ms); }
+.year[data-play=turn] .month i:is([data-on=red], [data-on=gift]) { animation: wave .3s ease-out calc(var(--d) * 3ms + 100ms); }
+
+.by { position: relative; display: flex; justify-content: flex-end; margin: -6.6rem .3rem 0 0; pointer-events: none; }
+.hung[data-room] .sheet { padding-bottom: 7.4rem; }
+.by img { width: 37%; filter: drop-shadow(0 .4rem .2rem rgb(60 30 10 / .3)); }
+.by .bubble { right: 36%; padding-inline: .8rem; font-size: clamp(1.15rem, 5.1vw, 1.6rem); bottom: auto; top: 1rem; transform-origin: 120% 60%; box-shadow: 0 .15rem .5rem rgb(60 30 10 / .25); }
+.by .bubble::after { top: 42%; right: auto; left: calc(100% - 1px); border-width: .25rem 0 .5rem .75rem; border-color: transparent transparent transparent #fffdf3; }
+
+/* 칸 너비를 minmax(0, 1fr)로 묶어 두어야, 보낸 글의 긴 주소가 칸을 밀어내지 않고 줄임표로 끝난다 */
+.year .on-floor { position: relative; margin-top: -2.9rem; padding: 3.9rem var(--side) 1.75rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; justify-items: start; background: var(--floor); border-top: .55rem solid var(--skirt); }
+.year .from, .year .on-floor .fine, .left .line small { color: var(--lacquer); }
+.todo { display: grid; grid-template-columns: minmax(0, 1fr); gap: .55rem; justify-items: start; width: 100%; }
+.set { display: grid; gap: .4rem; width: 100%; max-width: 26rem; padding-bottom: .35rem; }
+.fit { width: 100%; }
+.fit small { display: inline-block; color: var(--lacquer); font-weight: 500; }
+.birth { display: grid; gap: .25rem; justify-items: start; width: 100%; }
+.birth .link, .todo .link { margin-left: -.25rem; }
+.year .main, .year .sub { width: 100%; max-width: 26rem; min-height: 3.75rem; }
+.year .main + .sub { min-height: 3.25rem; }
+.sent:empty { display: none; }
+.sent { font-weight: 600; }
+.why { width: 100%; max-width: 38rem; }
+.why li { padding: .5rem 0; border-top: 1px solid var(--skirt); }
+.why details p { padding: .45rem 0; }
+.why q { display: block; font-weight: 600; }
+.year .on-floor > .link { margin-left: -.25rem; }
+.got { background: var(--wall); }
+.got .bar { padding: 0 var(--side); }
+/* 글 사이의 짧은 링크도 손가락으로 누를 만큼 위아래로 넓힌다 */
+:where(p a, .why li a) { position: relative; display: inline-block; }
+
+@media (max-width: 21.99rem) {
+  .days { gap: .2rem; }
+  .days b { font-size: .8125rem; }
+  .days span { gap: .15rem; }
+  .gifts { font-size: .9375rem; }
+  .by .bubble { max-width: 5.8rem; padding: .5rem .6rem .4rem; font-size: 1.1rem; }
+}
+
+@media (min-width: 58rem) {
+  .year { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); column-gap: 3.5rem; padding: 2.5rem var(--side) 0; }
+  .year::before { content: ""; position: absolute; z-index: -1; inset: auto 0 0; height: 6rem; background: var(--floor); border-top: .55rem solid var(--skirt); }
+  .hung { width: 100%; max-width: none; padding-bottom: 1.8rem; }
+  .sheet { padding: 1.8rem 1.75rem 1.4rem; }
+  .big b { font-size: 16.2cqi; }
+  .big { font-size: 1.25rem; }
+  .months { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem 1.5rem; }
+  .hung[data-room] .sheet { padding-bottom: 9rem; }
+  .by { margin: -8.6rem .5rem 0 0; }
+  .by img { width: 30%; }
+  .by .bubble { right: 30%; }
+  .swap { --high: 5.6rem; font-size: 1.75rem; }
+  .year .on-floor { align-self: start; margin: 0; padding: 10.6rem 0 8rem; background: none; border: 0; gap: 1rem; }
+}
+
+/* 엄마 방 달력: 벽에 걸린 한 장, 하루가 한 칸. 빨강은 형제가 겹쳐 사 드린 홍삼을 드시는 날이고, 한 사람만 사면 초록으로 바뀐다 */
+@property --count { syntax: "<integer>"; inherits: false; initial-value: 0; }
+@keyframes nudge { 25% { transform: rotate(-1.1deg) translateY(-.12rem); } 75% { transform: rotate(1.1deg) translateY(-.12rem); } }
+@keyframes hop { 40% { transform: translateY(-.35rem) scale(1.12); } }
+@keyframes gone { 45% { transform: translateY(35%) scale(.25); } }
+@keyframes count { 0% { --count: 0; } }
+@keyframes wave { 40% { transform: scale(1.45); } }

@@ -1,29 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { today } from "@/lib/dates";
+import { useEffect } from "react";
 import { packOf } from "@/lib/dose";
-import { START, type Given, type Red, type Setup } from "@/lib/hongsam";
-import { savedBirth, savedLeft, savedYear, saveYear } from "@/lib/store";
+import { START, type Red } from "@/lib/hongsam";
+import { savedBirth, savedYear } from "@/lib/store";
 import type { Round } from "@/lib/story";
 import type { Week } from "@/lib/weeks";
-import { Left, LeftLine } from "./Left";
 import { Story } from "./Story";
+import { useSetup } from "./useSetup";
 import { YearRoom } from "./YearRoom";
-
-/** 달력에서 고른 것. 처음에는 셋, 네 번, 이번 주 답에 나온 가장 작은 상자로 두고, 이 휴대폰에 적어 둔 것이 있으면 그것으로 */
-export function useSetup(first: Setup, now: string) {
-  const [setup, set] = useState(first);
-  const [day, setDay] = useState(now);
-  useEffect(() => setDay(today()), []);
-  const change = (next: Partial<Setup>) =>
-    set((s) => {
-      const to = { ...s, ...next };
-      if (to.days.length) saveYear(to);
-      return to;
-    });
-  return { setup, set, change, now: day };
-}
 
 type Props = { weeks?: Week[]; rounds: Round[]; week: string; title: string; top: React.ReactNode; /** 정관장이 첫 추천이 아닌 주에는 없고, 그때는 달력을 걸지 않는다 */ red: Red | null; now: string };
 
@@ -31,13 +16,9 @@ type Props = { weeks?: Week[]; rounds: Round[]; week: string; title: string; top
 export function House({ weeks, rounds, week, title, top, red, now: built }: Props) {
   const pack = packOf(red?.dose);
   const { setup, set, change, now } = useSetup({ ...START, pack }, built);
-  const [given, setGiven] = useState<Given | null>(null);
-  useEffect(() => {
-    setGiven(savedLeft());
-    set((s) => savedYear() ?? { ...s, birth: savedBirth() });
-  }, [set]);
+  useEffect(() => set((s) => savedYear() ?? { ...s, birth: savedBirth() }), [set]);
 
-  const head = <div className="tops">{top}<LeftLine given={given} now={now} /></div>;
+  const head = <div className="tops">{top}</div>;
   if (!red) return <Story weeks={weeks} rounds={rounds} week={week} title={title} top={head} />;
   return (
     <>
@@ -51,7 +32,6 @@ export function House({ weeks, rounds, week, title, top, red, now: built }: Prop
         onCount={(kids) => change({ kids, one: false })}
       />
       <YearRoom setup={setup} onChange={change} now={now} red={red} week={week} />
-      <Left given={given} onGive={setGiven} setup={setup} now={now} />
     </>
   );
 }

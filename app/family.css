@@ -1,0 +1,27 @@
+/* 찜 목록(/family): 찜하는 줄, 지난번에 드린 것, 날짜 적기 */
+.next { font-weight: 600; max-width: 38rem; }
+.which { max-width: 34rem; }
+.main.wide { width: 100%; max-width: 26rem; min-height: 3.9rem; }
+.claim { display: grid; gap: .5rem; max-width: 34rem; }
+.claim .row { display: grid; grid-template-columns: 6.4rem minmax(0, 1fr) auto; }
+.claim .row .main { min-height: 3.25rem; padding: 0 1rem; }
+.claims li, .past li { display: grid; grid-template-columns: 5rem minmax(0, 1fr) auto; align-items: center; gap: .75rem; min-height: 3.5rem; }
+.claims li b, .past li b { font-weight: 700; }
+.claims li span, .past li span { font-weight: 600; font-size: 1.125rem; }
+.claims .link, .past .link { min-width: 2.75rem; }
+.claims li small, .past li small { display: block; font-weight: 500; }
+.claims li small { color: #a3150f; }
+.share { display: grid; justify-items: start; margin-top: .75rem; }
+.hero .share { margin-top: 0; }
+.share .note { margin-top: .6rem; }
+.share .link { margin-top: .2rem; }
+.share .main, .share .sub { width: 100%; max-width: 26rem; min-height: 3.9rem; font-size: 1.25rem; }
+.share p:not(:empty) { margin-top: .6rem; font-weight: 600; }
+.date .row select { width: auto; flex: 1 1 8rem; max-width: 14rem; }
+.past .row { max-width: 34rem; display: grid; grid-template-columns: 7.2rem minmax(0, 1fr) auto; }
+.done { padding: 1.4rem; background: var(--paper); border-radius: .7rem; justify-items: start; }
+
+.steps { padding: 0 var(--side) var(--gap); display: grid; gap: .75rem; }
+.room + .steps { padding-top: calc(var(--gap) * .8); }
+.steps ol { padding-left: 1.4em; list-style: decimal; display: grid; gap: .4rem; max-width: 38rem; }
+.steps p { max-width: 38rem; }

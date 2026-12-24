@@ -271,7 +271,7 @@ export function FamilyDesk({ top }: { top: React.ReactNode }) {
         <section className="claims">
           <h2>찜한 선물{claims.length > ROOM && ` ${claims.length}개`}</h2>
           {claims.length === 0 ? (
-            <p>아직 없습니다. 무엇을 살지 못 정했다면 {isVisit(plan.to) || plan.to === "아이" ? <><Link href="/">선물마다 겹치는 정도</Link>를</> : <><Link href="/q/products-best-general-2#alone">AI 한 곳만 말한 부모님 선물</Link>을</>} 먼저 보세요.</p>
+            <p>아직 없습니다. 무엇을 살지 못 정했다면 {isVisit(plan.to) || plan.to === "아이" ? <><Link href="/door">선물마다 겹치는 정도</Link>를</> : <><Link href="/q/products-best-general-2#alone">AI 한 곳만 말한 부모님 선물</Link>을</>} 먼저 보세요.</p>
           ) : (
             <ul>
               {claims.map((c) => {

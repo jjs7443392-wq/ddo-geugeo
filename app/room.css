@@ -1,0 +1,101 @@
+/* 방과 장롱(첫 화면 말고는 모두 쓴다): 벽과 장판, 엄마와 인형, 장롱과 상자, 말풍선 */
+.room { position: relative; padding: 0 var(--side); overflow: hidden; overflow: clip; isolation: isolate; }
+.room::before { content: ""; position: absolute; z-index: -1; inset: auto 0 0; height: 4.75rem; background: var(--floor); border-top: .55rem solid var(--skirt); }
+.hero { padding: .25rem 0 .75rem; display: grid; gap: .7rem; }
+.lead { max-width: 34rem; }
+.asked { font-weight: 700; color: var(--soft); }
+.links { display: flex; flex-wrap: wrap; gap: .1rem 1.25rem; font-weight: 700; }
+.links .link { padding: 0; }
+.links a { display: inline-grid; align-items: center; min-height: 2.75rem; }
+
+.stage { position: relative; display: flex; justify-content: center; align-items: end; max-width: 34rem; margin: 0 auto; padding-bottom: 1rem; }
+.cabinet { position: relative; width: 63%; container-type: inline-size; margin-left: -4%; user-select: none; }
+.cabinet > img { filter: drop-shadow(0 .5rem .2rem rgb(60 30 10 / .28)); }
+.cabinet[data-full] { animation: thud .22s ease-out .86s; }
+.inside { position: absolute; left: 20.2%; right: 20.2%; top: 6.6%; bottom: 14.1%; display: flex; flex-direction: column-reverse; align-items: center; overflow: hidden; }
+.inside > p { margin: auto; color: var(--gold); font-weight: 700; font-size: max(13px, 6.6cqw); }
+.box { position: relative; flex: none; width: 97%; margin-top: -3.7%; transform: rotate(var(--turn)); animation: drop .46s cubic-bezier(.45, 0, .7, 1) calc(var(--i) * 90ms) backwards; }
+.box:last-child { margin-top: 0; }
+.box[data-shake] { animation: drop .46s cubic-bezier(.45, 0, .7, 1) calc(var(--i) * 90ms) backwards, shake .5s ease-in-out .8s 2; }
+.box img { width: 100%; }
+.box span { position: absolute; inset: 17% 24% 3% 5%; display: flex; align-items: center; gap: .3em; color: #fff; font-size: max(11.5px, 6.2cqw); line-height: 1.1; white-space: nowrap; overflow: hidden; }
+.box span b { flex: none; color: #ffe2a3; }
+/* 노란 상자는 흰 글자가 묻혀서 조금 어둡게 */
+.box img[src*="ochre"], .hold img[src*="ochre"] { filter: brightness(.76); }
+.box i, .hold i { min-width: 0; font-style: normal; overflow: hidden; text-overflow: ellipsis; }
+.person { position: relative; width: 41%; margin: 0 -5% -.4rem -7%; filter: drop-shadow(0 .4rem .2rem rgb(60 30 10 / .3)); }
+.person img { width: 100%; }
+/* 엄마 말풍선. 누른 다음에만 나온다 */
+.bubble { position: absolute; z-index: 2; right: 4%; bottom: calc(100% - .15rem); width: min-content; padding: .6rem .95rem .5rem; border-radius: 1.2rem; background: #fffdf3; color: var(--lacquer); font: 700 clamp(1.25rem, 5.6vw, 1.6rem)/1.2 var(--display); letter-spacing: -.04em; text-align: center; overflow-wrap: normal; transform-origin: 60% 115%; animation: say .3s cubic-bezier(.2, .9, .3, 1.35) backwards; }
+.bubble::after { content: ""; position: absolute; top: calc(100% - 1px); right: 36%; border: solid transparent; border-width: .75rem .15rem 0 .6rem; border-top-color: #fffdf3; }
+
+/*
+  장롱 문. 몸통 그림 앞에 문짝 둘을 세우고 경첩에서 돌린다. 각도는 0도가 닫힌 것, 101도가 활짝 연 것
+    겹침     상자에 걸려 --rest까지만 닫히고 튕긴다. 겹친 상자가 줄수록 --rest가 작아진다
+    안 겹침  --wait만큼 기다렸다 닫힌다
+    손       미는 동안에는 --hand가 각도다. 손을 떼면 겹친 상자에 걸리거나 닫힌다
+*/
+.doors { position: absolute; inset: 0; perspective: 400cqw; perspective-origin: 50% 40%; pointer-events: none; }
+.doors[data-hand], .doors[data-at=shut] { pointer-events: auto; cursor: pointer; touch-action: pan-y; }
+.leaf { --s: -1; position: absolute; top: 8.1%; left: 12.6%; width: 37.4%; height: 77.8%; transform-origin: 0 50%; transform-style: preserve-3d; transform: rotateY(calc(var(--s) * var(--hand, 101deg))); transition: transform .34s cubic-bezier(.3, .7, .3, 1); }
+.leaf[data-side=right] { --s: 1; left: auto; right: 12.6%; transform-origin: 100% 50%; }
+.leaf img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: .6cqw; backface-visibility: hidden; pointer-events: none; }
+.leaf img + img { transform: translateZ(-2.2cqw) rotateY(180deg); }
+/* 문짝의 두께 */
+.leaf::after { content: ""; position: absolute; inset: 0 0 0 auto; width: 2.2cqw; border-radius: .6cqw; background: linear-gradient(#64352a, #4a2218); transform-origin: 100% 50%; transform: rotateY(-90deg); }
+.leaf[data-side=right]::after { inset: 0 auto 0 0; transform-origin: 0 50%; transform: rotateY(90deg); }
+.doors[style*="--hand"] .leaf { transition: none; animation: none !important; }
+.doors[data-at=stuck] .leaf { transform: rotateY(calc(var(--s) * var(--rest))); animation: stuck .6s cubic-bezier(.4, 0, .5, 1); }
+.doors[data-at=stuck][data-try="1"] .leaf { animation-name: stuck-again; }
+.doors[data-at=shut] .leaf { transform: none; transition: transform .4s cubic-bezier(.55, 0, .8, .7) var(--wait, 0ms); }
+.cabinet[data-door=shut] { animation: thud .22s ease-out calc(var(--wait, 0ms) + .38s); }
+/* 문에 가리지 않게 이름을 문 사이로 옮긴다 */
+.cabinet[data-door=stuck] .box span { left: 23.5%; right: 16%; }
+.weeks .cabinet { width: 78%; margin: 0 0 .35rem; }
+.weeks .cabinet > img { filter: drop-shadow(0 .2rem .12rem rgb(60 30 10 / .28)); }
+.weeks .box { width: calc(97% * var(--k)); animation: none; }
+.weeks .doors .leaf { animation: none; transition: none; }
+
+.shop { width: 74%; display: grid; grid-template-columns: repeat(3, 1fr); container-type: inline-size; }
+.pot { position: relative; width: 128%; margin: 0 -14%; animation: drop .46s cubic-bezier(.45, 0, .7, 1) calc(var(--i) * 90ms) backwards; --turn: 0deg !important; filter: drop-shadow(0 .3rem .15rem rgb(60 30 10 / .3)); }
+.pot:nth-child(n + 4) { margin-top: -14%; }
+/* 화분 띠보다 이름이 길어, 띠와 같은 색 이름표를 화분 앞에 둘러 11.5px보다 작아지지 않게 한다 */
+.pot span { position: absolute; left: 50%; top: 76%; height: 14%; min-height: 1.15rem; translate: -50%; padding: 0 .12rem; letter-spacing: -.03em; border-radius: .2rem; display: grid; place-items: center; color: #fff; background: #ae1509; font-size: max(11.5px, 3.1cqw); line-height: 1; white-space: nowrap; }
+.in-pots .person { width: 33%; margin-left: -3%; }
+.stage[data-front] { padding-bottom: 6.9rem; }
+/* 남매가 앞에 앉으면 엄마 버선이 공처럼 떠 보여 치마까지만 보인다 */
+.stage[data-front] .person img { clip-path: inset(0 0 10.5% 0 round 0 0 1.6rem 1.6rem); }
+.scene { display: contents; }
+
+/* 단톡방에 가는 글 */
+.note { position: relative; width: 100%; max-width: 26rem; padding: .8rem 1rem .75rem; border-radius: 1.1rem 1.1rem .25rem 1.1rem; background: #fffdf3; box-shadow: 0 .2rem 0 rgb(60 30 10 / .16); }
+.note p { white-space: pre-line; font-size: 1rem; line-height: 1.5; }
+.note small { display: block; margin-top: .25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: underline; text-underline-offset: .22em; }
+.bad { color: #a3150f; }
+.going { grid-column: 1; opacity: 0; height: 0; }
+.going[data-on] { height: auto; opacity: 1; transition: opacity .2s .25s; }
+
+.plain li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.25rem; font-weight: 600; }
+.plain a { padding: .6rem 0; }
+
+.row { display: flex; flex-wrap: wrap; gap: .5rem; }
+
+.full { min-height: 100svh; display: flex; flex-direction: column; }
+.full .stage { margin-top: auto; }
+
+@media (min-width: 58rem) {
+  .room { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); column-gap: 3rem; }
+  .room::before { height: 7rem; }
+  .full { grid-template-rows: auto 1fr; }
+  .full .stage { align-self: end; }
+  .hero { align-self: center; padding: 0 0 8.5rem; gap: 1.1rem; }
+  .stage[data-front] { padding-bottom: 9rem; }
+  .stage { max-width: none; width: 100%; padding-bottom: 2.4rem; }
+}
+@keyframes say { 0% { transform: scale(.4); opacity: 0; } }
+@keyframes drop { 0% { transform: translateY(-460%) rotate(4deg); } 82% { transform: translateY(0) rotate(var(--turn)) scaleY(.93); } 100% { transform: rotate(var(--turn)); } }
+@keyframes thud { 40% { transform: translateY(.3rem) scaleY(.992); } }
+@keyframes shake { 25% { transform: translateX(-2.5%) rotate(-1.6deg); } 75% { transform: translateX(2.5%) rotate(1.6deg); } }
+@keyframes stuck { 0% { transform: rotateY(calc(var(--s) * var(--from, 101deg))); } 36% { transform: rotateY(calc(var(--s) * (var(--rest) - 9deg))); } 58% { transform: rotateY(calc(var(--s) * (var(--rest) + 12deg))); } 80% { transform: rotateY(calc(var(--s) * (var(--rest) - 3deg))); } }
+@keyframes stuck-again { 0% { transform: rotateY(calc(var(--s) * var(--from, 101deg))); } 36% { transform: rotateY(calc(var(--s) * (var(--rest) - 9deg))); } 58% { transform: rotateY(calc(var(--s) * (var(--rest) + 12deg))); } 80% { transform: rotateY(calc(var(--s) * (var(--rest) - 3deg))); } }
+@keyframes out { 45% { transform: translate(-6%, 30%) scale(1.14); opacity: 1; margin-top: -3.7%; } 100% { transform: translate(-46%, 420%) scale(1.2) rotate(-13deg); opacity: 0; margin-top: -18.4cqw; } }

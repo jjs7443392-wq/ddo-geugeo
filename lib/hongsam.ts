@@ -189,27 +189,6 @@ export function leftOf(g: Given, now: string): { all: number; left: number; last
 export const lastTime = (day: Day, birth: Birth | null, now: string) => (day === "birth" && !birth ? null : lastDate(whenOf(day, birth), addDays(now, 1)));
 export const givenName = (g: Given) => (g.day === "other" ? koreanDate(g.date) : DAY_NAME[g.day]);
 
-/** 남은 포를 보고 하는 말. next: 다음에 드리는 날과 그날 남아 있을 포 */
-export function leftSay(g: Given, now: string, next: { name: string; date: string } | null) {
-  const { left, last, out } = leftOf(g, now);
-  const gave = `${givenName(g)}에 ${ko(g.boxes)} 상자였다면`;
-  const then = next ? leftOf(g, next.date).left : 0;
-  const day = next && `${next.name}(${koreanDate(next.date)})`;
-  if (left === 0) return { left, title: out === now ? `${gave} 어제가 마지막 포였습니다` : `${gave} ${koreanDate(out)}에 다 떨어졌습니다`, lead: "지금은 남은 홍삼이 없습니다. 다시 드린다면 한 사람만 사도록 먼저 찜해 두세요.", other: false };
-  if (last === now) return { left, title: `${gave} 내일 다 떨어집니다`, lead: `오늘이 마지막 포입니다. 다시 드린다면 한 사람만 사도록 먼저 찜해 두세요.`, other: false };
-  return {
-    left,
-    title: `아직 ${left}포 남았습니다`,
-    lead: `${gave} ${koreanDate(last)}까지 드시고 ${koreanDate(out)}에 떨어집니다. ${then ? `${day}에도 ${then}포가 남아 있으니 이번에는 다른 것으로 고르세요.` : day ? `지금 드리면 이어서 쌓입니다. ${day}에는 다 드신 뒤입니다.` : "이번에는 다른 것으로 고르세요."}`,
-    other: true,
-  };
-}
-/** 첫 화면에 뜨는 한 줄 */
-export function leftLine(g: Given, now: string): string {
-  const { left, last, out } = leftOf(g, now);
-  return left === 0 ? `엄마 홍삼, ${koreanDate(out)}에 떨어졌습니다` : `엄마 홍삼, 오늘 ${left}포 남았습니다${last === now ? ". 내일 떨어집니다" : ""}`;
-}
-
 // 주소에 담기. 남매 수, 켠 날, 포 수, 드시는 분, 한 사람만 사는지는 누구인지 알 수 없는 것이라 주소에 두고, 생신은 서버로 가지 않는 # 뒤에만 둔다.
 // 한 사람만 사는 달력은 끝에 -o가 붙는다. 붙지 않은 옛 주소는 저마다 사는 달력으로 그대로 열린다.
 const LETTER: Record<Day, string> = { seol: "s", birth: "b", parents: "p", chuseok: "c" };

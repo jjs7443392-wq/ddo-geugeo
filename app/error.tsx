@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Notice } from "@/components/Notice";
+import "@/app/room.css";
 
 export default function ErrorPage({ reset }: { error: Error; reset: () => void }) {
   return (

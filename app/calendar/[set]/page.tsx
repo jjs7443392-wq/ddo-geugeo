@@ -7,6 +7,8 @@ import { giftBook } from "@/lib/genrank";
 import { giftsOf, redOf, setupOf, yearOf } from "@/lib/hongsam";
 import { COUNT } from "@/lib/story";
 import { josa, ko } from "@/lib/words";
+import "@/app/room.css";
+import "@/app/year.css";
 
 export const revalidate = 3600;
 export const generateStaticParams = () => [];

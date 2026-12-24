@@ -1,0 +1,26 @@
+/* 질문과 선물 하나(/q, /g): 몇이 같은 걸 사는지 고르는 칸, AI가 한 말 */
+.cells { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .35rem; max-width: 26rem; margin: .35rem 0; }
+.cells i { height: 1.5rem; border-radius: .3rem; background: #b3c09b; transition: background .25s; }
+.cells i[data-on=near] { background: #b9761a; box-shadow: inset 0 -.2rem 0 #8a5510; }
+.cells i[data-on=same] { background: var(--red); box-shadow: inset 0 -.2rem 0 #951512; }
+.odds .pick[aria-pressed=true] { background: var(--teal); color: var(--paper); }
+.odds h2 { min-height: 2.64em; }
+.ranking li a:hover span:first-child { text-decoration: underline; text-underline-offset: .2em; }
+
+.ranking li a { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 3.25rem; padding: .5rem 0; text-decoration: none; font-weight: 700; font-size: 1.125rem; }
+.alone li a { display: inline-grid; align-items: center; min-height: 2.75rem; min-width: 2.75rem; }
+.alone li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: center; padding: .4rem 0 .75rem; }
+.alone li a { font-weight: 700; font-size: 1.125rem; }
+.alone small { white-space: nowrap; }
+
+.evidence > ul > li { padding: .7rem 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 1rem; }
+.evidence blockquote { grid-column: 1 / -1; }
+.evidence details { grid-area: 1 / 2; font-size: .9375rem; }
+.evidence details[open] { grid-area: auto / 1 / auto / -1; }
+.evidence blockquote { margin-top: .25rem; font-size: 1.125rem; max-width: 40rem; }
+.evidence blockquote::before { content: "“"; }
+.evidence blockquote::after { content: "”"; }
+.evidence details li a { display: inline-grid; align-items: center; min-height: 2.75rem; }
+.plain .also { flex-wrap: wrap; gap: 0 1rem; padding: .35rem 0; }
+.plain .also a { display: inline-grid; align-items: center; min-height: 2.75rem; padding: 0; }
+.plain .also > a:first-child { flex: 1 0 100%; }

@@ -1,0 +1,160 @@
+/* 장롱 문 닫아 보기(/door): 남매가 들고 온 상자, 아홉 주의 장롱, 답을 종이로 센 근거 */
+.links .line { flex: 1 0 100%; font-weight: 600; }
+.home .cabinet[data-door=stuck] .box { animation: jolt .42s ease-out .2s; }
+.home .cabinet[data-door=stuck][data-try="1"] .box { animation-name: jolt-again; }
+.home .cabinet .box[data-how=out] { z-index: 3; pointer-events: none; animation: out .4s cubic-bezier(.5, 0, .8, .6) forwards; }
+.weeks .who { max-width: 38rem; padding: .8rem 1rem .75rem; background: var(--paper); border-radius: .55rem; }
+.weeks .who ul { display: grid; gap: .3rem; padding-top: .4rem; }
+.weeks .who li { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr); align-items: baseline; gap: .75rem; line-height: 1.4; }
+.weeks .who li span { font-size: .9375rem; }
+.weeks .who li b { font-size: 1rem; }
+.weeks .who li[data-on] b { color: var(--red); }
+.weeks .who .fine { padding-top: .35rem; }
+.home { display: flex; flex-direction: column; }
+.home::before { content: none; }
+.home h1 { font-size: clamp(1.55rem, 7.5vw, 3.1rem); }
+.home .hero { display: contents; }
+.home .hero > * { margin-bottom: .7rem; }
+.home .stage { width: 100%; }
+/* 장판은 장롱 발치에서 시작해 방 끝까지 */
+.home .stage::before { content: ""; position: absolute; z-index: -1; inset: auto -100vw -60rem; top: calc(100% - 4.75rem); background: var(--floor); border-top: .55rem solid var(--skirt); }
+.home .stage[data-front]::before { top: calc(100% - 9.6rem); }
+.ask { order: 1; z-index: 1; display: grid; gap: .5rem; padding: .3rem 0 1.5rem; }
+.ask > p { font-weight: 700; font-size: 1.1875rem; line-height: 1.4; }
+.ask > .fine { font-weight: 500; font-size: .9375rem; }
+.ask small { display: block; font-weight: 500; }
+.ask > p a { white-space: nowrap; }
+.picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; max-width: 30rem; }
+.picks.one { grid-template-columns: repeat(auto-fit, minmax(4rem, 1fr)); }
+.picks button { display: grid; grid-template-columns: minmax(0, 1fr); align-content: end; padding: 0; background: none; border-radius: .55rem; }
+.picks b { position: relative; display: grid; place-items: center; min-height: 3.1rem; margin-top: -.35rem; border-radius: .55rem; background: var(--red); color: #fff; font: 700 1.375rem var(--display); box-shadow: inset 0 -.28rem 0 #951512; transition: transform .12s, box-shadow .12s, background .15s; }
+.picks.one b { font-size: 1.125rem; }
+.picks button:hover b { background: #d52b26; }
+.picks button:active b { transform: translateY(.14rem); box-shadow: inset 0 -.1rem 0 #951512; }
+.faces { display: flex; justify-content: center; align-items: end; transition: transform .15s; }
+.faces img { flex: none; width: calc(100% / (var(--n) * .72 + .28)); max-width: 3.4rem; margin-left: calc(-28% / (var(--n) * .72 + .28)); aspect-ratio: 1 / 1.12; object-fit: cover; object-position: top; }
+.faces img:first-child { margin-left: 0; }
+.picks button:hover .faces { transform: translateY(-.2rem); }
+.told { order: 1; z-index: 1; display: grid; gap: .7rem; justify-items: start; padding-top: .8rem; }
+.told .main { width: 100%; max-width: 26rem; min-height: 3.75rem; padding: 0 .75rem; }
+.told .picks { width: 100%; }
+.told .links { gap: 0 1.25rem; margin-top: -.35rem; }
+.told .from { color: var(--lacquer); }
+.told[data-wait] > :not(.lead, .main) { visibility: hidden; }
+.told .main:disabled { opacity: 1; background: var(--skirt); box-shadow: none; color: var(--lacquer); }
+.told > .link { margin-top: -.35rem; }
+.last { display: grid; gap: .35rem; width: 100%; max-width: 26rem; }
+.last > p { font-weight: 700; }
+p.last { display: block; font-weight: 600; }
+p.last .link { position: relative; display: inline; min-height: 0; }
+p.last .link::after { content: ""; position: absolute; inset: -.7rem -.4rem; }
+.own-gift { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; }
+
+.home .cabinet { width: 59%; }
+.home .inside { overflow: visible; }
+.home .box span { font-size: max(11.5px, 6.7cqw); }
+.home .box { animation: none; }
+.home .box[data-how=away] { visibility: hidden; }
+.home .box[data-how=put] { animation: settle .22s ease-out; }
+/* 처음 열면 AI마다 권한 상자가 하나씩 떨어지고, 다 쌓이면 엄마가 말한다. 떨어지기 전 상자가 제목을 가리지 않게 장롱 안에서만 보인다 */
+.home[data-step=ask] .cabinet[data-door=open] .inside { overflow: hidden; }
+.home[data-step=ask] .cabinet[data-door=open] .box { animation: drop .46s cubic-bezier(.45, 0, .7, 1) calc(var(--i) * 110ms + .15s) backwards; }
+.home[data-step=ask] .cabinet[data-door=open][data-full] { animation-delay: 1.1s; }
+/* 다 쌓이면 문이 한 번 까딱해서, 밀 수 있는 문인 걸 알린다 */
+.home[data-step=ask] .doors[data-at=open] .leaf { animation: beckon .7s ease-in-out 1.7s 2; }
+.home[data-step=ask] .cabinet[data-door=stuck] .box { cursor: pointer; }
+.home[data-step=ask] .cabinet[data-door=open] ~ .person .bubble { animation-delay: 1.35s; }
+.home .cabinet[data-door=stuck] ~ .person .bubble { animation-delay: .22s; }
+/* 문이 닫힌 뒤의 말풍선은 엄마 머리 너비 안에 두어, 문이나 한 줄짜리 제목을 가리지 않게 */
+.home .cabinet[data-door=shut] ~ .person .bubble { padding: .5rem .7rem .4rem; font-size: clamp(1.0625rem, 4.7vw, 1.4rem); }
+.home[data-step=mine] .box { animation: drop .46s cubic-bezier(.45, 0, .7, 1) backwards; }
+.kids { --one: 6.4rem; position: absolute; z-index: 1; inset: auto 0 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, var(--one))); justify-content: center; }
+.kids::before { content: ""; position: absolute; inset: auto -100vw 0; height: 3.1rem; background: #8a5a26; border-top: .3rem solid #b98d4c; }
+.kid { position: relative; display: grid; align-content: end; animation: come .5s cubic-bezier(.2, .9, .3, 1.15) calc(var(--i) * 90ms) backwards; }
+.bust { overflow: hidden; aspect-ratio: 1 / 1.08; margin: 0 3%; }
+.bust img { width: 100%; }
+.hold { position: absolute; z-index: 2; left: -1%; right: -1%; bottom: 3rem; }
+.hold[data-gone] { visibility: hidden; }
+.hold img { width: 100%; }
+.hold span { position: absolute; inset: 17% 24% 3% 6%; display: flex; align-items: center; color: #fff; font: 700 .8125rem/1.1 var(--display); letter-spacing: -.03em; white-space: nowrap; overflow: hidden; }
+.kid p { position: relative; height: 3.1rem; padding-top: .3rem; display: grid; align-content: center; text-align: center; color: #fff; line-height: 1.2; }
+.kid p b { font: 700 1rem/1.2 var(--display); }
+.kid p small { color: #fff; font-size: .8125rem; white-space: nowrap; letter-spacing: -.02em; }
+
+.heard { width: 100%; max-width: 34rem; }
+.heard summary { min-height: 2.75rem; }
+.heard li { display: grid; grid-template-columns: 3.2rem minmax(0, 1fr); gap: .5rem; padding: .6rem 0; border-top: 1px solid var(--skirt); }
+.heard q { display: block; font-weight: 600; }
+.heard .fine { padding: .6rem 0; border-top: 1px solid var(--skirt); color: var(--lacquer); }
+.cups { font-weight: 700; }
+.tops { grid-column: 1 / -1; }
+
+/* 종이 한 장이 답 한 편 */
+.nobody h2 { max-width: 40rem; }
+.nobody > .fine { margin-bottom: .4rem; }
+.slips { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 3px; max-width: 34rem; margin: .5rem 0; }
+.slips i { aspect-ratio: 3 / 4; border-radius: 1px; background: #f7f8ef; box-shadow: 0 1px 1px rgb(60 30 10 / .22); }
+.slips i[data-on=ochre] { background: #b9761a; }
+.slips i[data-on=teal] { background: var(--teal); }
+.slips i[data-on=red] { background: var(--red); }
+.nobody li { padding: .75rem 0 .2rem; display: grid; gap: .15rem; max-width: 42rem; }
+.nobody .src { justify-self: start; min-height: 2.75rem; display: inline-grid; align-items: center; font-size: .9375rem; color: var(--soft); }
+.nobody li b { font-size: .9375rem; }
+.nobody details p { max-width: 38rem; padding: .25rem 0 .75rem; }
+.nobody details h3 { padding-top: 1.25rem; }
+.nobody .asked-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .75rem; padding: 0; }
+.asked-list a { display: inline-grid; align-items: center; min-height: 2.75rem; }
+
+/* 물은 것 하나에 상자 하나 */
+.gist > ul > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .6rem; }
+.gist > ul > li > a:first-child { display: grid; grid-template-columns: 6.6rem minmax(0, 1fr); align-items: center; gap: .85rem; padding: .5rem 0; line-height: 1.4; text-decoration: none; }
+.gist b { display: block; font: 700 1.1875rem/1.4 var(--display); letter-spacing: -.03em; }
+.gist a:hover b { text-decoration: underline; text-underline-offset: .2em; }
+.gist .src { display: inline-grid; place-items: center; min-width: 2.75rem; min-height: 2.75rem; font-size: .9375rem; color: var(--soft); white-space: nowrap; }
+.mini { position: relative; display: block; filter: drop-shadow(0 .2rem .1rem rgb(60 30 10 / .28)); }
+.mini i { position: absolute; inset: 17% 24% 3% 7%; display: flex; align-items: center; color: #fff; font: 700 1rem/1.1 var(--display); letter-spacing: -.03em; white-space: nowrap; }
+.gist .plain a { flex: 1; }
+
+@media (max-width: 21.99rem) {
+  .gist > ul > li > a:first-child { grid-template-columns: 5.4rem minmax(0, 1fr); }
+  .mini i { font-size: .8125rem; }
+}
+
+@media (min-width: 58rem) {
+  .home .ask { padding: 0; }
+  .home { display: grid; grid-template-rows: auto 1fr; min-height: 41rem; }
+  .home .hero { display: grid; align-content: center; padding-bottom: 3rem; }
+  .home .hero > * { margin: 0; }
+  .home[data-step=ask] .hero { align-content: end; padding-bottom: 8.4rem; }
+  /* 누른 뒤의 글과 단추는 벽 쪽에, 덜 급한 것은 장판 위에. 장판 띠에 걸치지 않게 장판 높이만큼 자리를 잡는다 */
+  .home:not([data-step="ask"]) .hero { align-self: end; padding-bottom: 0; }
+  /* 맨 아래 3.4rem은 인형 이름이 적힌 띠가 지나간다 */
+  .home .on-floor { min-height: 13rem; padding: 1.2rem 0 3.9rem; margin: 0; display: grid; align-content: start; justify-items: start; }
+  .home p.on-floor { display: flex; }
+  .home .stage { align-self: end; }
+  /* 펴면 벽과 장판에 걸쳐지므로 종이를 댄다 */
+  .home .heard[open] { background: var(--paper); box-shadow: 0 0 0 .75rem var(--paper); border-radius: .2rem; margin-bottom: 1.1rem; }
+  .home .on-floor .links { margin-top: 0; }
+  .home .stage::before { top: calc(100% - 7rem); }
+  .home .stage[data-front]::before { top: calc(100% - 13rem); }
+  .home .cabinet { width: 56%; }
+  .home .stage[data-front] .cabinet { width: 50%; }
+  .home .stage[data-front] .person { width: 34%; }
+  .kids { --one: 9rem; }
+  .told { padding: 0; }
+  .gist > ul { display: grid; grid-template-columns: 1fr 1fr; column-gap: 3rem; }
+  .gist > ul > li { padding: .3rem 0; }
+  .gist > ul > li > a:first-child { grid-template-columns: 8.2rem minmax(0, 1fr); }
+  .gist > ul > li:nth-last-child(2):nth-child(odd) { border-bottom: 1px solid var(--line); }
+  .gist .plain, .asked-list { columns: 2; column-gap: 3rem; }
+  .gist .plain li, .asked-list li { break-inside: avoid; }
+  .page > .nobody { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); grid-template-rows: auto auto 1fr; column-gap: 3rem; }
+  .nobody h2, .nobody > details { grid-column: 1 / -1; }
+  .nobody > p { grid-column: 1; grid-row: 2 / span 2; }
+  .nobody > .slips, .nobody > .fine { grid-column: 2; grid-row: auto; }
+}
+@keyframes jolt { 30% { transform: rotate(calc(var(--turn) - 1.6deg)) translateX(-1.6%) scale(1.03); } 65% { transform: rotate(calc(var(--turn) + 1.2deg)) translateX(1.2%); } }
+@keyframes jolt-again { 30% { transform: rotate(calc(var(--turn) + 1.6deg)) translateX(1.6%) scale(1.03); } 65% { transform: rotate(calc(var(--turn) - 1.2deg)) translateX(-1.2%); } }
+@keyframes beckon { 45% { transform: rotateY(calc(var(--s) * 91deg)); } }
+@keyframes settle { 0% { transform: rotate(var(--turn)) translateY(-6%); } 60% { transform: rotate(var(--turn)) scaleY(.92); } }
+@keyframes come { 0% { transform: translateY(70%); } }

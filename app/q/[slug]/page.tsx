@@ -16,6 +16,8 @@ import { firstBy, head, plain } from "@/lib/shape";
 import { readingOf } from "@/lib/silence";
 import { questionVerdict, topic } from "@/lib/verdict";
 import { genrankQuestion, giftPath, koreanDate } from "@/lib/words";
+import "@/app/room.css";
+import "@/app/gift.css";
 
 export const revalidate = 3600;
 export const generateStaticParams = () => [];

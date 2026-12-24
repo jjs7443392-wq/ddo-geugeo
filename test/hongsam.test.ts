@@ -2,12 +2,13 @@
 import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import Door from "@/app/door/page";
 import Home from "@/app/page";
 import { YearRoom } from "@/components/YearRoom";
 import { outIcs } from "@/lib/calendar";
 import { addDays } from "@/lib/dates";
 import { doseOf, dosesOf, isPack, packLine, packOf, packsSaid, readDose, type Dose, type DoseKind } from "@/lib/dose";
-import { birthCode, birthOf, boxesLine, buyPath, calendarPath, codeOf, giftLine, giftsOf, isRed, lastTime, leftLine, leftOf, leftSay, momOnYear, monthsOf, ORDER, packChoices, redOf, setupOf, soonerLine, START, usualLine, whoLine, yearLine, yearNote, yearOf, type Given, type Setup } from "@/lib/hongsam";
+import { birthCode, birthOf, boxesLine, buyPath, calendarPath, codeOf, giftLine, giftsOf, isRed, lastTime, leftOf, momOnYear, monthsOf, ORDER, packChoices, redOf, setupOf, soonerLine, START, usualLine, whoLine, yearLine, yearNote, yearOf, type Given, type Setup } from "@/lib/hongsam";
 import { newPlan } from "@/lib/plan";
 import { HEALTH, PARENTS } from "@/lib/questions";
 import { aiLabel, toBook, type RawResults } from "@/lib/shape";
@@ -159,24 +160,7 @@ describe("한 사람만 사면", () => {
   });
 });
 
-describe("지금 몇 포 남았는지 말한다", () => {
-  const chuseok = (boxes: number): Given => ({ day: "chuseok", date: "2026-09-25", boxes, pack: 30, eaters: 1 });
-  const seol = { name: "설", date: "2027-02-07" };
-  test("내일 떨어질 때, 남았을 때, 이미 떨어졌을 때 다르게 말한다", () => {
-    expect(leftSay(chuseok(3), NOW, seol)).toMatchObject({ left: 1, title: "추석에 세 상자였다면 내일 다 떨어집니다", other: false });
-    expect(leftSay(chuseok(4), NOW, seol)).toMatchObject({ left: 31, title: "아직 31포 남았습니다", other: true });
-    expect(leftSay(chuseok(1), NOW, seol)).toMatchObject({ left: 0, title: "추석에 한 상자였다면 10월 25일에 다 떨어졌습니다", other: false });
-    expect(leftSay(chuseok(3), "2026-12-24", seol).title).toBe("추석에 세 상자였다면 어제가 마지막 포였습니다");
-  });
-  test("다음에 드리는 날에도 남아 있으면 그날 몇 포인지 적고 다른 것을 고르라고 한다", () => {
-    expect(leftSay({ ...chuseok(3), pack: 50 }, NOW, seol).lead).toContain("설(2월 7일)에도 15포가 남아 있으니 이번에는 다른 것으로 고르세요");
-    expect(leftSay(chuseok(4), NOW, seol).lead).toContain("설(2월 7일)에는 다 드신 뒤입니다");
-  });
-  test("다시 열면 첫 화면에 뜨는 한 줄", () => {
-    expect(leftLine(chuseok(4), NOW)).toBe("엄마 홍삼, 오늘 31포 남았습니다");
-    expect(leftLine(chuseok(3), NOW)).toBe("엄마 홍삼, 오늘 1포 남았습니다. 내일 떨어집니다");
-    expect(leftLine(chuseok(3), "2027-01-02")).toBe("엄마 홍삼, 12월 24일에 떨어졌습니다");
-  });
+describe("마지막으로 드린 날", () => {
   test("마지막 그날은 오늘까지 친다. 생신을 적지 않았으면 고르게 하지 않는다", () => {
     expect([lastTime("chuseok", null, NOW), lastTime("seol", null, NOW), lastTime("parents", null, NOW), lastTime("birth", null, NOW)]).toEqual(["2026-09-25", "2026-02-17", "2026-05-08", null]);
     expect(lastTime("chuseok", null, "2026-09-25")).toBe("2026-09-25");
@@ -293,7 +277,7 @@ describe("한 상자의 크기는 이번 주 답에서 읽는다", () => {
 describe("달력을 거는 주와 걸지 않는 주", () => {
   const home = async (raws: RawResults[]) => {
     shown.book = toBook(WEEK, raws);
-    const html = renderToStaticMarkup(await Home());
+    const html = renderToStaticMarkup(await Door());
     return { html, got: text(html) };
   };
   test("정관장부터 권한 주: 한 문장 뒤에 바로 단추가 있고, 이야기 아래 첫 칸이 달력이다", async () => {
@@ -314,9 +298,10 @@ describe("달력을 거는 주와 걸지 않는 주", () => {
     expect(got.replaceAll("\u2060", "")).toContain("이번 주 AI 답에 나온 상자는 50포(Claude)입니다");
     expect(html).toMatch(/<i[^>]*><span>36[56]<\/span><\/i>일/);
   });
-  test("생신은 달력에서만 적는다. 달력이 없는 주에는 아래 띠가 나온다", async () => {
-    expect((await home(redWeek())).got).not.toContain("엄마 음력 생신 적어 두기");
-    expect((await home(redWeek("", "꽃다발"))).got).toContain("엄마 음력 생신 적어 두기");
+  test("엄마 생신을 적어 두는 띠는 달력으로 가는 길이 없는 주에만 첫 화면에 나온다", async () => {
+    const first = async (raws: RawResults[]) => ((shown.book = toBook(WEEK, raws)), text(renderToStaticMarkup(await Home())));
+    expect(await first(redWeek())).not.toContain("엄마 음력 생신 적어 두기");
+    expect(await first(redWeek("", "꽃다발"))).toContain("엄마 음력 생신 적어 두기");
   });
   test("다른 이름이 첫 추천인 주에는 달력도 며칠이라는 말도 나오지 않는다", async () => {
     const { html, got } = await home(redWeek("", "꽃다발"));

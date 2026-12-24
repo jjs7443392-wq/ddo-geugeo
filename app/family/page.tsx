@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { FamilyDesk } from "@/components/FamilyDesk";
 import { Foot, Top } from "@/components/Top";
+import "@/app/room.css";
+import "@/app/family.css";
 
 export const metadata: Metadata = {
   title: "식구끼리 선물 찜하기",

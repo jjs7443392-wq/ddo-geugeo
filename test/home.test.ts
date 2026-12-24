@@ -1,9 +1,9 @@
-// 첫 화면의 남매 이야기와, 답이 비었거나 늦거나 못 받았을 때 화면에 나오는 말
+// 장롱 화면의 남매 이야기와, 답이 비었거나 늦거나 못 받았을 때 화면에 나오는 말
 import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import ErrorPage from "@/app/error";
-import Home from "@/app/page";
+import Door from "@/app/door/page";
 import { Nobody } from "@/components/Nobody";
 import { Say } from "@/components/Search";
 import { Story } from "@/components/Story";
@@ -179,7 +179,7 @@ describe("비었거나 늦거나 못 받았을 때", () => {
   const say = (over: Partial<Parameters<typeof Say>[0]>) => text(renderToStaticMarkup(h(Say, { state: "ready", typed: "용돈", found: 0, asked: true, week: WEEK, late: [], ...over })));
   const home = async (over: Partial<Book> = {}) => {
     shown.book = { ...book(), ...over };
-    return text(renderToStaticMarkup(await Home()));
+    return text(renderToStaticMarkup(await Door()));
   };
 
   test("이름을 찾는 동안, 못 받았을 때, 없을 때를 저마다 다르게 알리고 할 일을 둔다", () => {
@@ -195,10 +195,10 @@ describe("비었거나 늦거나 못 받았을 때", () => {
     expect(got).toContain("받지 못해 겹치는지 셀 수 없습니다");
     expect(got).not.toContain("찾지 못했습니다");
   });
-  test("다 받은 주의 첫 화면: AI가 맨 먼저 권한 이름과 잰 주, 문을 닫아 보는 단추가 나오고 0편은 아래 근거에만 있다", async () => {
+  test("다 받은 주의 장롱 화면: AI가 맨 먼저 권한 이름과 잰 주, 문을 닫아 보는 단추가 나오고 0편은 아래 근거에만 있다", async () => {
     const got = await home();
     expect(got).toMatch(/AI 여섯 곳이 모두 홍삼나라부터 권합니다.*GenRank\.com 12월 20일 주 장롱 문 닫아 보기 (홍삼나라 ){6}문 좀 닫아 줄래\?/);
-    expect(got.indexOf("0편")).toBeGreaterThan(got.indexOf("사려는 선물이 따로 있나요?"));
+    expect(got.indexOf("0편")).toBeGreaterThan(got.indexOf("엄마 선물은 이렇게 겹칩니다"));
     expect(got).not.toContain("형제끼리 겹칠 걱정");
     expect(got).not.toContain("아직 받지 못");
   });

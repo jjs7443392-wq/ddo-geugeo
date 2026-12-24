@@ -1,5 +1,6 @@
 import { Notice } from "@/components/Notice";
 import { Search } from "@/components/Search";
+import "@/app/room.css";
 
 export const metadata = { title: "지금은 없는 선물", robots: { index: false } };
 
