@@ -227,6 +227,8 @@ p.last .link::after { content: ""; position: absolute; inset: -.7rem -.4rem; }
 .home[data-step=ask] .cabinet[data-door=stuck] .box { cursor: pointer; }
 .home[data-step=ask] .cabinet[data-door=open] ~ .person .bubble { animation-delay: 1.35s; }
 .home .cabinet[data-door=stuck] ~ .person .bubble { animation-delay: .22s; }
+/* 문이 닫힌 뒤의 말풍선은 엄마 머리 너비 안에 두어, 문이나 한 줄짜리 제목을 가리지 않게 */
+.home .cabinet[data-door=shut] ~ .person .bubble { padding: .5rem .7rem .4rem; font-size: clamp(1.0625rem, 4.7vw, 1.4rem); }
 .home[data-step=mine] .box { animation: drop .46s cubic-bezier(.45, 0, .7, 1) backwards; }
 @keyframes settle { 0% { transform: rotate(var(--turn)) translateY(-6%); } 60% { transform: rotate(var(--turn)) scaleY(.92); } }
 .kids { --one: 6.4rem; position: absolute; z-index: 1; inset: auto 0 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, var(--one))); justify-content: center; }
