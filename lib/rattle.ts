@@ -9,6 +9,9 @@ export type Rattle = { hit: (force: number) => void; /** 멈춰 있으면 깨운
 export function rattle(bytes: Promise<ArrayBuffer>): Rattle {
   const Ctx = typeof window === "undefined" ? undefined : (window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext);
   if (!Ctx) return { hit() {}, wake() {}, on: () => true, stop() {} };
+  // 아이폰은 무음 모드면 웹의 소리를 끈다. 이 소리는 단추를 눌러 들으려는 것이라 영상처럼 틀게 한다. 없는 브라우저에서는 넘어간다
+  const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+  if (session) session.type = "playback";
   const ctx = new Ctx();
   let sound: AudioBuffer | null = null;
   // 받아 둔 것은 다시 켤 때도 쓰므로 베껴서 푼다

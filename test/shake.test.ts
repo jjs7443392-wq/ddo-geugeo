@@ -85,13 +85,18 @@ describe("단톡방에 보내는 상자", () => {
     for (const g of [chuseok(), chuseok({ day: "other", date: "2026-12-01", boxes: 1, pack: 100, eaters: 2 })]) expect(boxFrom(codeOfBox(g), NOW)).toEqual(g);
   });
   test("앞날이거나, 없는 날이거나, 있을 수 없는 크기면 열지 않는다", () => {
-    for (const bad of ["", "#s=", "#s=chuseok.2027-01-01.3.50.1", "#s=chuseok.2026-13-45.3.50.1", "#s=chuseok.2026-09-25.3.31.1", "#s=chuseok.2026-09-25.0.50.1", "#s=chuseok.2026-09-25.3.50.3", "#s=<b>.2026-09-25.3.50.1"]) expect(boxFrom(bad, NOW)).toBeNull();
+    for (const bad of ["", "#s=", "#s=chuseok.2027-01-01.3.50.1", "#s=chuseok.2026-13-45.3.50.1", "#s=chuseok.2026-09-25.3.31.1", "#s=chuseok.2026-09-25.0.50.1", "#s=chuseok.2026-09-25.5.50.1", "#s=chuseok.2026-09-25.3.50.3", "#s=<b>.2026-09-25.3.50.1"]) expect(boxFrom(bad, NOW)).toBeNull();
   });
   test("보내는 글에는 오늘 남은 포와 다음 명절에 남을 포가 있다", () => {
     const note = (g: Given) => boxNote(boxOf(g, null, NOW), g);
     expect(note(chuseok())).toBe("엄마 댁 홍삼, 오늘 59포 남았고 설 아침에도 15포가 남는대요.\n사기 전에 흔들어 보세요. 추석에 드린 걸로 셌어요.");
     expect(note(chuseok({ pack: 40 }))).toContain("오늘 29포 남았고 1월 22일에 다 드신대요");
     expect(note(chuseok({ boxes: 1 }))).toContain("벌써 다 드셨을 거래요");
+  });
+  test("보기로 둔 상자를 그대로 보내면 우리 집 일처럼 적지 않는다", () => {
+    const note = (g: Given) => boxNote(boxOf(g, null, NOW), g, true);
+    expect(note(chuseok())).toBe("추석에 셋이 홍삼을 50포씩 드렸다면 오늘 59포 남았고 설 아침에도 15포가 남는대요.\n우리 집은 어떤지 사기 전에 흔들어 보세요.");
+    expect(note(chuseok({ boxes: 1 }))).toContain("추석에 홍삼을 50포 드렸다면 벌써 다 드셨을 거래요.");
   });
 });
 
@@ -149,6 +154,23 @@ describe("상자 안의 막대", () => {
     expect(pullOf(5, -8, true)).toEqual({ gx: 5, gy: 8 });
     expect(pullOf(0, 0.2, false).gy).toBeGreaterThan(3);
   });
+  test("휴대폰을 옆으로 눕히거나 거꾸로 들어도 보이는 화면의 아래로 떨어진다", () => {
+    // 똑바로 든 휴대폰이 재는 값은 땅의 반대쪽(위)을 가리킨다
+    for (const [turn, ax, ay] of [[0, 0, 9.8], [90, 9.8, 0], [180, 0, -9.8], [270, -9.8, 0]] as const) {
+      const { gx, gy } = pullOf(ax, ay, false, turn);
+      expect([Math.abs(gx), gy]).toEqual([0, 9.8]);
+      expect(pullOf(0.1, 0.1, false, turn).gy).toBeGreaterThan(2.8);
+    }
+  });
+});
+
+describe("꾸밈", () => {
+  test("글 사이 링크의 투명한 판과, 그 판을 링크 안에 가두는 줄은 모든 화면이 받는 파일에 함께 있다", async () => {
+    const { readFileSync } = await import("node:fs");
+    const base = readFileSync("app/base.css", "utf8");
+    expect(base).toMatch(/:where\(p a, \.why li a\) \{ position: relative/);
+    expect(base).toMatch(/p:not\([^)]*\) > a::after.*position: absolute/);
+  });
 });
 
 describe("첫 화면", () => {
@@ -159,6 +181,7 @@ describe("첫 화면", () => {
     expect(got).toMatch(/엄마 댁 홍삼, 사기 전에 흔들어 보세요 .*흔들어 보기 .*사려는 선물이 따로 있나요\?/);
     expect(got).toMatch(/\d+편 가운데 0편/);
     expect(got).toContain("출처: GenRank.com");
+    expect(got).toContain("자바스크립트가 꺼져 있어");
   });
   test("앞 주의 답으로 보여 줄 때는 어느 주인지 알린다", async () => {
     shown.book = { ...toBook(WEEK, bulk().results), waiting: true };

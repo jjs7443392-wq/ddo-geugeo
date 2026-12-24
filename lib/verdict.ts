@@ -68,7 +68,7 @@ export function questionVerdict(q: Question): Verdict {
 /** 첫 화면과 공유 그림을 여는 질문: 부모님 선물 브랜드. 그 답이 없는 주에는 다른 부모님 선물 질문 */
 export const leadOf = (questions: Question[]) => questions.find((q) => q.slug === PARENTS) ?? questions.find((q) => q.occasion === "부모님") ?? questions[0];
 
-/** 이 앱이 무엇을 하는지 한 줄로. 첫 화면의 제목 */
+/** 엄마 장롱(/door)의 제목 */
 export const HOME_LINE = "형제끼리 엄마\u00a0선물, 안\u00a0겹치게 찜하기";
 
 /** 공유 그림의 큰 글: AI들이 맨 먼저 권한 이름. 화장품을 물은 답을 엄마 선물 전체의 답처럼 적지 않는다. */

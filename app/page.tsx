@@ -46,6 +46,7 @@ export default async function Home() {
       <Shake dose={dose} gift={red?.gift ?? "홍삼"} ahead={red && rounds[0] ? ahead(rounds[0]) : null} week={week} top={<Top />} now={now} />
       <Again born={!!red} />
       <main className="page">
+        <noscript><p><b>자바스크립트가 꺼져 있어 상자를 흔들 수 없습니다. 센 값은 아래에 글로도 적어 두었습니다.</b></p></noscript>
         {waiting && <p className="late" role="status">가장 새 답을 아직 받지 못해 {koreanDate(week)} 주의 답으로 보여 드립니다. 새 답이 오면 저절로 바뀝니다.</p>}
         <section className="own">
           <h2>사려는 선물이 따로 있나요?</h2>

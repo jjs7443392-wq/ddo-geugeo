@@ -104,13 +104,17 @@ export const howLine = (g: Given) => `${g.eaters > 1 ? "두 분이 하루 한 �
 export const codeOfBox = (g: Given) => `#s=${[g.day, g.date, g.boxes, g.pack, g.eaters].join(".")}`;
 /** 받은 주소의 상자. 앞날에 드렸다거나 있을 수 없는 크기면 없는 것으로 */
 export function boxFrom(hash: string, now: string): Given | null {
-  const m = /^#s=(seol|birth|parents|chuseok|other)\.(\d{4}-\d{2}-\d{2})\.([1-9])\.(\d{2,3})\.([12])$/.exec(hash);
+  const m = /^#s=(seol|birth|parents|chuseok|other)\.(\d{4}-\d{2}-\d{2})\.([1-4])\.(\d{2,3})\.([12])$/.exec(hash);
   if (!m || !isPack(Number(m[4])) || Number.isNaN(Date.parse(m[2]!)) || m[2]! > now) return null;
   return { day: m[1] as Given["day"], date: m[2]!, boxes: Number(m[3]), pack: Number(m[4]), eaters: Number(m[5]) };
 }
-/** 상자와 함께 보내는 글 */
-export function boxNote(b: Box, g: Given): string {
+/** 상자와 함께 보내는 글. guess: 우리 집 것을 적지 않고 보기로 둔 상자를 그대로 보낼 때. 지어낸 상자를 우리 집 일처럼 적지 않는다 */
+export function boxNote(b: Box, g: Given, guess = false): string {
   const n = b.next;
+  if (guess) {
+    const left = b.left === 0 ? "벌써 다 드셨을 거래요" : `오늘 ${b.left}포 남았고 ${n && n.left > 0 ? `${n.name} 아침에도 ${n.left}포가 남는대요` : `${koreanDate(b.last)}에 다 드신대요`}`;
+    return `${givenName(g)}에 ${who(g)}홍삼을 ${g.pack}포${g.boxes > 1 ? "씩" : ""} 드렸다면 ${left}.\n우리 집은 어떤지 사기 전에 흔들어 보세요.`;
+  }
   const left = b.left === 0 ? "엄마 댁 홍삼은 벌써 다 드셨을 거래요." : n && n.left > 0 ? `엄마 댁 홍삼, 오늘 ${b.left}포 남았고 ${n.name} 아침에도 ${n.left}포가 남는대요.` : `엄마 댁 홍삼, 오늘 ${b.left}포 남았고 ${koreanDate(b.last)}에 다 드신대요.`;
   return `${left}\n사기 전에 흔들어 보세요. ${givenName(g)}에 드린 걸로 셌어요.`;
 }

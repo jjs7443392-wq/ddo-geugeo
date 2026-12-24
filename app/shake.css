@@ -11,7 +11,7 @@
 .speak { --big: clamp(1.45rem, 7.4vw, 3.1rem); position: relative; z-index: 5; display: grid; gap: .45rem; align-content: end; min-height: calc(var(--big) * 2.48 + 3.7rem); pointer-events: none; }
 .speak h1 { font-size: var(--big); }
 .speak p { max-width: 30rem; line-height: 1.5; }
-.table { position: relative; height: clamp(16.5rem, 100svh - 21.5rem, 30rem); margin-inline: auto; max-width: 34rem; container-type: size; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.table { position: relative; height: clamp(16.5rem, 100vh - 21.5rem, 30rem); height: clamp(16.5rem, 100svh - 21.5rem, 30rem); margin-inline: auto; max-width: 34rem; container-type: size; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
 .table:active { cursor: grabbing; }
 .table::before { content: ""; position: absolute; z-index: -1; left: 50%; width: 100vw; translate: -50%; bottom: 0; height: 20cqh; background: var(--floor); border-top: .55rem solid var(--skirt); }
 .table > * { --h: min(62cqh, 60cqw); }
@@ -50,8 +50,19 @@
 
 /* 좁으면 드린 날과 다 드시는 날이 세 줄이 되기도 한다 */
 @media (max-width: 21.99rem) { .speak { min-height: calc(var(--big) * 2.48 + 5.3rem); } }
+/* cqw와 cqh를 모르는 2022년 전 브라우저: 가장 작은 화면에 맞춘 크기로 둔다 */
+@supports not (width: 1cqw) {
+  .table > * { --h: 10.5rem; }
+  .tray, .face { bottom: 1.2rem; }
+  .lid { bottom: calc(1.2rem + var(--h) * .93); }
+  .peek { bottom: calc(1.2rem + var(--h) * .52); }
+  .word, .shake[data-step=each] .word { bottom: calc(1.2rem + var(--h) * 1.1); max-width: 40vw; font-size: 1.2rem; }
+  .tally { bottom: calc(1.2rem + var(--h) * .72); }
+  .face b { font-size: 1.7rem; }
+  .table::before { height: 3.4rem; }
+}
 @media (min-width: 58rem) {
-  .shake { --t: clamp(26rem, 100svh - 9rem, 36rem); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-rows: auto auto 1fr; column-gap: 2rem; padding-inline: var(--side); }
+  .shake { --t: clamp(26rem, 100vh - 9rem, 36rem); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-rows: auto auto 1fr; column-gap: 2rem; padding-inline: var(--side); }
   .shake > .top, .speak, .ground { padding-inline: 0; }
   .shake > .top { grid-column: 1 / -1; }
   /* 글은 벽에, 단추는 장판에 놓이도록 장판이 시작하는 높이에서 나눈다. 아래 칸을 펴면 장판이 따라 길어진다 */

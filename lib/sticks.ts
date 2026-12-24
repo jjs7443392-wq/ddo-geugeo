@@ -244,9 +244,10 @@ function corner(p: Pile, tray: Tray, i: number) {
   }
 }
 
-/** 휴대폰이 잰 값(m/s²)을 상자 안에서 막대가 쏠리는 쪽으로 바꾼다. 아이폰은 부호가 반대이고, 상 위에 눕혀 두면 아래쪽으로 조금 쏠리게 한다 */
-export function pullOf(ax: number, ay: number, apple: boolean): { gx: number; gy: number } {
+/** 휴대폰이 잰 값(m/s²)을 상자 안에서 막대가 쏠리는 쪽으로 바꾼다. 아이폰은 부호가 반대이다. turn: 화면을 돌린 각도(0, 90, 180, 270). 상 위에 눕혀 두면 보이는 화면의 아래쪽으로 조금 쏠리게 한다 */
+export function pullOf(ax: number, ay: number, apple: boolean, turn = 0): { gx: number; gy: number } {
   const s = apple ? -1 : 1;
-  const [gx, gy] = [-ax * s, ay * s];
+  const [x, y] = [-ax * s, ay * s];
+  const [gx, gy] = turn === 90 ? [y, -x] : turn === 180 ? [-x, -y] : turn === 270 ? [-y, x] : [x, y];
   return Math.hypot(gx, gy) < 2.5 ? { gx, gy: gy + 3 } : { gx, gy };
 }

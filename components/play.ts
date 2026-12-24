@@ -11,7 +11,7 @@ const PAINT = [["#ee6a5c", "#c4231f", "#8f1310", "#f6d48a"], ["#f8d58c", "#e8b04
 /** 아이폰과 아이패드는 기울기의 부호가 거꾸로다. requestPermission은 이제 크롬에도 있어 그것으로는 가르지 못한다. 길게 누를 때의 창을 끄는 이 규칙은 iOS의 사파리 엔진에만 있다 */
 const APPLE = () => CSS.supports("-webkit-touch-callout", "none");
 
-type Parts = { canvas: HTMLCanvasElement; /** 상자 그림 */ tray: HTMLElement; /** 손이나 단추로 흔들면 함께 움직이는 것 */ mover: HTMLElement; lid: HTMLElement };
+type Parts = { canvas: HTMLCanvasElement; /** 상자 그림 */ tray: HTMLElement; /** 손이나 단추로 흔들면 함께 움직이는 것 */ mover: HTMLElement };
 type Job = { kind: "eat" | "add"; many: number; every: number; wait: number; at: number; tell?: (done: number) => void; done?: () => void };
 
 /** 상자를 그리고 굴리는 것. 화면의 글과 단추는 Shake가 맡고, 여기서는 막대와 소리만 다룬다 */
@@ -34,10 +34,11 @@ export class Play {
   private sound: Rattle | null = null;
   /** 처음 흔들 때 늦지 않게 화면을 열 때 받아 둔다 */
   private bytes = fetch("/sound/sticks.wav").then((r) => r.arrayBuffer());
-  private asked = false;
+  private asked: Promise<boolean> | null = null;
   private buzz = 0;
   private effort = 0;
-  private count = { left: 0, all: 1 };
+  /** left: 남아 있던 것, fresh: 새로 온 것, all: 상자에 꽉 차는 수. 그리는 막대는 MOST까지라 실제 수는 여기서 센다 */
+  private count = { left: 0, fresh: 0, all: 1 };
   private seen = true;
   private eye: IntersectionObserver;
   private ruler: ResizeObserver;
@@ -46,7 +47,8 @@ export class Play {
   /** 손으로 충분히 흔들었을 때 */
   onShaken: (() => void) | null = null;
 
-  constructor(private parts: Parts, private calm: boolean) {
+  /** calm: 움직임을 줄여 달라고 해 둔 휴대폰. 상자는 가만히 있고 소리만 난다 */
+  constructor(private parts: Parts, readonly calm: boolean) {
     this.brush = parts.canvas.getContext("2d");
     this.ruler = new ResizeObserver(() => this.measure());
     this.ruler.observe(parts.canvas);
@@ -93,7 +95,7 @@ export class Play {
 
   /** 남은 포를 상자에 눕혀 둔다. all: 상자에 꽉 차는 수 */
   fill(left: number, all: number) {
-    this.count = { left, all };
+    this.count = { left, fresh: 0, all };
     this.jobs = [];
     if (!this.box.w) return;
     this.pile = pileOf(this.box, left, all);
@@ -115,7 +117,9 @@ export class Play {
       for (const [at, color] of [[0, base], [0.22, light], [0.5, base], [1, dark]] as const) shade.addColorStop(at, color);
       b.fillStyle = shade;
       b.beginPath();
-      b.roundRect(0.4, 0.4, w - 0.8, h - 0.8, h * 0.34);
+      // 옛 브라우저에는 둥근 네모가 없다
+      if (b.roundRect) b.roundRect(0.4, 0.4, w - 0.8, h - 0.8, h * 0.34);
+      else b.rect(0.4, 0.4, w - 0.8, h - 0.8);
       b.fill();
       b.fillStyle = tie;
       b.fillRect(w * 0.13, 0.4, Math.max(1, w * 0.035), h - 0.8);
@@ -124,16 +128,19 @@ export class Play {
       b.fillRect(w * 0.94, h * 0.2, Math.max(0.8, w * 0.018), h * 0.6);
       return c;
     });
+    if (this.calm) this.draw();
   }
 
-  /** 소리와 기울기를 켠다. 휴대폰은 화면을 누른 뒤에만 둘을 허락하므로, 누를 때마다 부르고 이미 켜졌으면 아무 일도 하지 않는다 */
-  async allow() {
+  /**
+   * 소리와 기울기를 켠다. 휴대폰은 화면을 누른 뒤에만 둘을 허락하므로 누를 때마다 부르고, 이미 켜졌으면 아무 일도 하지 않는다.
+   * 아이폰이 띄운 허락 창을 닫은 뒤에 끝난다. 움직임을 쓰지 말라고 했으면 false
+   */
+  allow(): Promise<boolean> {
     (this.sound ??= rattle(this.bytes)).wake();
     const Motion = window.DeviceMotionEvent as unknown as { requestPermission?: () => Promise<string> } | undefined;
-    if (this.asked || !Motion?.requestPermission) return;
-    this.asked = true;
+    if (this.calm || !Motion?.requestPermission) return Promise.resolve(true);
     // 아이폰이 아직 누른 것으로 치지 않았으면 다음에 누를 때 다시 묻는다
-    await Motion.requestPermission().catch(() => void (this.asked = false));
+    return (this.asked ??= Motion.requestPermission().then((said) => said !== "denied", () => ((this.asked = null), true)));
   }
   /** 소리를 낼 수 있는지. 누르지 않고 흔들기부터 했으면 아직 못 낸다 */
   get heard() {
@@ -141,7 +148,6 @@ export class Play {
   }
   /** 단추로 흔든다 */
   shake(ms = 950) {
-    if (this.calm) return;
     this.auto = ms;
     this.wake();
   }
@@ -155,10 +161,9 @@ export class Play {
     const a = e.accelerationIncludingGravity;
     if (a?.x == null || a.y == null || this.calm) return;
     this.sensing = true;
-    let { gx, gy } = pullOf(a.x, a.y, APPLE());
-    const turn = window.screen.orientation?.angle ?? 0;
-    if (turn === 90) [gx, gy] = [gy, -gx];
-    else if (turn === 270) [gx, gy] = [-gy, gx];
+    // iOS 16.4 전에는 screen.orientation이 없다
+    const turn = window.screen.orientation?.angle ?? (window as unknown as { orientation?: number }).orientation ?? 0;
+    const { gx, gy } = pullOf(a.x, a.y, APPLE(), (turn + 360) % 360);
     const far = (v: number) => Math.max(-MOST_PULL, Math.min(MOST_PULL, (v / 9.8) * G * 1.6));
     const next = { x: far(gx), y: far(gy) };
     const force = Math.abs(Math.hypot(a.x, a.y, a.z ?? 0) - 9.8);
@@ -180,10 +185,11 @@ export class Play {
   eat(many: number, tell: (done: number) => void, done: () => void) {
     this.queue({ kind: "eat", many, every: Math.max(28, Math.min(110, 2600 / Math.max(1, many))), wait: 0, at: 0, tell, done });
   }
-  /** 새로 온 것을 위에서 붓는다 */
-  pour(many: number, done: () => void) {
+  /** 새로 온 것을 위에서 붓는다. full: 다 부은 순간, done: 쌓인 것이 가라앉아 뚜껑을 얹을 때 */
+  pour(many: number, full: () => void, done: () => void) {
     if (this.pile) this.pile.lid = false;
-    this.queue({ kind: "add", many, every: Math.max(11, Math.min(40, 2200 / Math.max(1, many))), wait: 0, at: 0, done });
+    this.count.fresh = many;
+    this.queue({ kind: "add", many, every: Math.max(11, Math.min(40, 2200 / Math.max(1, many))), wait: 0, at: 0, tell: (n) => n === many && full(), done });
   }
   private queue(job: Job) {
     if (!this.pile || this.calm) {
@@ -198,9 +204,14 @@ export class Play {
   private settle(job: Job) {
     const [p, b] = [this.pile, this.box];
     if (!p) return;
-    for (let i = 0; i < job.many; i++) job.kind === "eat" ? eat(p) : this.toss(i);
+    for (let i = 0; i < job.many; i++) this.one(job.kind, p, i);
     for (let i = 0; i < 900; i++) step(p, b, 0, G);
     this.draw();
+  }
+  /** 상자에 막대가 다 못 들어가 덜 그렸으면, 실제로 남은 수가 그린 수보다 적어질 때부터 뺀다 */
+  private one(kind: Job["kind"], p: Pile, i: number) {
+    if (kind === "add") return this.toss(i);
+    if (--this.count.left < p.n) eat(p);
   }
   private toss(i: number) {
     const [p, b] = [this.pile!, this.box];
@@ -210,12 +221,13 @@ export class Play {
   }
   /** 새로 온 것 가운데 이만큼만 남기고 치운다. 모자라면 채운다 */
   keep(fresh: number) {
-    const p = this.pile;
-    if (!p) return;
-    const red = [...p.kind.subarray(0, p.n)].filter((k) => k === 0).length;
-    this.pile = pileOf(this.box, red + fresh, this.count.all);
+    this.count.fresh = fresh;
+    this.jobs = [];
+    if (!this.pile) return;
+    this.pile = pileOf(this.box, this.count.left + fresh, this.count.all);
     for (let i = 0; i < Math.min(fresh, this.pile.n); i++) this.pile.kind[this.pile.n - 1 - i] = 1;
     for (let i = 0; i < 240; i++) step(this.pile, this.box, 0, G);
+    if (this.calm) this.draw();
     this.wake();
   }
   /** 뚜껑이 얹힐 높이(상자 테두리에서 위로 px). 막대가 테두리보다 낮으면 0 */
@@ -251,7 +263,6 @@ export class Play {
     this.clock = now;
     let loud = 0;
     for (; this.owed >= TICK; this.owed -= TICK) loud = Math.max(loud, this.move(p));
-    if (this.calm) loud = 0;
     if (loud > 0.1) {
       this.sound?.hit(loud);
       if (loud > 0.6 && now - this.buzz > 90) {
@@ -259,8 +270,8 @@ export class Play {
         if (this.sound) navigator.vibrate?.(Math.round(6 + loud * 8));
       }
     }
-    this.draw();
     const busy = this.jobs.length > 0 || this.auto > 0 || p.still < 24 || Math.abs(this.at.x - this.aim.x) + Math.abs(this.at.y - this.aim.y) > 0.3;
+    if (!this.calm || !busy) this.draw();
     if (busy && this.seen) this.raf = requestAnimationFrame(this.run);
   };
   private move(p: Pile): number {
@@ -279,15 +290,14 @@ export class Play {
     at.vy += ay;
     at.x += at.vx;
     at.y += at.vy;
-    this.parts.mover.style.transform = Math.abs(at.x) + Math.abs(at.y) < 0.05 ? "" : `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) rotate(${(at.x * 0.07).toFixed(2)}deg)`;
+    if (!this.calm) this.parts.mover.style.transform = Math.abs(at.x) + Math.abs(at.y) < 0.05 ? "" : `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) rotate(${(at.x * 0.07).toFixed(2)}deg)`;
     const far = (v: number) => Math.max(-MOST_PULL, Math.min(MOST_PULL, v));
-    if (!this.auto && Math.abs(ax) > 0.35) this.tire(Math.abs(ax) * 3);
+    if (this.auto <= 0 && Math.abs(ax) > 0.35) this.tire(Math.abs(ax) * 3);
     const [job] = this.jobs;
     if (job && (job.wait -= TICK) <= 0) {
       job.wait += job.every;
       if (job.at < job.many) {
-        if (job.kind === "eat") eat(p);
-        else this.toss(job.at);
+        this.one(job.kind, p, job.at);
         job.at++;
         job.tell?.(job.at);
       } else if (job.kind === "eat" || p.still > 6 || (job.at += 0.25) > job.many + 40) {
