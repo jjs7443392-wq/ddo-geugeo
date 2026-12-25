@@ -11,10 +11,12 @@ import { josa, koreanDate } from "./words";
  * 실제로 드신 날이 아니라 셈한 날이다. 세는 법은 leftOf 하나뿐이라 달력 화면과 수가 어긋나지 않는다.
  */
 
+/** 이보다 많으면 한 상자가 아니라 묶음으로 본다 */
+const ONE_BOX = 60;
 /** 답에 나온 상자 가운데 오늘 흔들어 볼 것: 아직 남아 있을 상자 가운데 작은 것. 다 떨어졌으면 가장 큰 것 */
 export function sample(dose: Dose | null | undefined, now: string, kids = START.kids): Given {
   const day = latest(null, now);
-  const said = packsSaid(dose).map((p) => p.count).filter((n) => n <= 60);
+  const said = packsSaid(dose).map((p) => p.count).filter((n) => n <= ONE_BOX);
   const packs = said.length ? said : [START.pack];
   const base = { day: day.day, date: day.date, boxes: kids, eaters: 1 };
   const pack = packs.find((p) => leftOf({ ...base, pack: p }, now).left > 0) ?? packs.at(-1)!;
@@ -64,6 +66,24 @@ export function after(b: Box, g: Given, buy: Buy, kids: number): { added: number
   return { added, total, last: total ? addDays(b.next.date, Math.ceil(total / g.eaters) - 1) : null };
 }
 
+/** 흔들기 전. 보기로 둔 상자에서는 왜 형제끼리 겹치는지부터 말한다. ahead: "AI 여섯 곳이 모두 정관장부터 권합니다." */
+export const closed = (ahead: string | null): { title: string; lead: string } => ({
+  title: "엄마\u00a0선물 또\u00a0홍삼? 사기\u00a0전에 흔들어\u00a0보세요",
+  lead: `${ahead ?? "지난번 것이 남았을지 모릅니다."}\n형제가 또 사기 전에 소리부터 들어 보세요.`,
+});
+
+/** 흔든 다음 눌러 바꿔 볼 상자. AI마다 다르게 말한 크기 가운데 한 상자로 볼 수 있는 것 */
+export const sizesSaid = (dose: Dose | null | undefined) => packsSaid(dose).filter((p) => p.count <= ONE_BOX);
+/** AI가 말한 크기마다 오늘 어떻게 되어 있는지: "50포 상자(ChatGPT)면 2월 21일까지 드시고, 30포 상자(Claude)면 12월 23일에 벌써 다 드셨습니다." 하나뿐이면 말하지 않는다 */
+export function sizesLine(dose: Dose | null | undefined, g: Given, now: string): string | null {
+  const all = sizesSaid(dose).map((p) => ({ ...p, ...leftOf({ ...g, pack: p.count }, now) })).sort((a, b) => b.count - a.count);
+  if (all.length < 2) return null;
+  return all.map((p, i) => {
+    const [name, end] = [`${p.count}포 상자(${p.ais.join(", ")})면 ${koreanDate(p.last)}`, i === all.length - 1];
+    return p.left ? `${name}까지 ${end ? "드십니다." : "드시고,"}` : `${name}에 벌써 다 ${end ? "드셨습니다." : "드셨고,"}`;
+  }).join(" ");
+}
+
 const who = (g: Given) => (g.boxes > 1 ? `${josa(COUNT[g.boxes]!, "이", "가")} ` : "");
 /** "추석(9월 25일)에 셋이 50포씩 드렸다면" */
 export const gaveLine = (g: Given) => `${g.day === "other" ? koreanDate(g.date) : `${givenName(g)}(${koreanDate(g.date)})`}에 ${who(g)}${g.pack}포${g.boxes > 1 ? "씩" : "를"} 드렸다면`;
@@ -91,7 +111,7 @@ export function poured(b: Box, g: Given, buy: Buy, kids: number): { title: strin
   if (buy === "rest") return b.next?.left ? { title: "홍삼은 이번에 쉬어도 됩니다", lead: `남은 ${b.next.left}포로 ${until}`, over: false } : { title: "이번엔 다른 선물", lead: "홍삼은 그 전에 다 드십니다. 무엇을 골라도 됩니다.", over: false };
   if (buy === "one") return over
       ? { title: `한 사람만 사도 ${total}포`, lead: `${until} 이번에는 다른 선물이 낫습니다.`, over }
-      : { title: "한 사람만 사면 상자가\u00a0닫힙니다", lead: `모두 ${total}포, ${until} 누가 살지 먼저 찜해 두세요.`, over };
+      : { title: "한\u00a0사람만\u00a0사면 상자가\u00a0닫힙니다", lead: `모두 ${total}포, ${until}\n누가 사나요? 누르면 찜합니다.`, over };
   return { title: over ? `${total}포, 상자가 안\u00a0닫힙니다` : `한꺼번에 ${total}포가 됩니다`, lead: `${day}에 ${josa(COUNT[kids]!, "이", "가")} 또 ${added}포를 더하면 ${until}`, over };
 }
 

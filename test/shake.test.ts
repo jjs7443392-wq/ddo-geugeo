@@ -5,7 +5,7 @@ import Home from "@/app/page";
 import type { Dose } from "@/lib/dose";
 import type { Given } from "@/lib/hongsam";
 import { HEALTH } from "@/lib/questions";
-import { after, arrived, boxFrom, boxNote, boxOf, codeOfBox, howLine, isGuess, latest, nextOf, poured, sample, shaken, sizeLine } from "@/lib/shake";
+import { after, arrived, boxFrom, boxNote, boxOf, closed, codeOfBox, howLine, isGuess, latest, nextOf, poured, sample, shaken, sizeLine, sizesLine, sizesSaid } from "@/lib/shake";
 import { toBook } from "@/lib/shape";
 import { add, eat, MOST, pileOf, pullOf, sizeFor, step, type Pile, type Tray } from "@/lib/sticks";
 import { bulk, WEEK } from "./fixture.mjs";
@@ -81,6 +81,21 @@ describe("흔들고 나서 하는 말", () => {
   test("상자의 크기를 말한 AI를 적고, 답에 없으면 적지 않는다", () => {
     expect(sizeLine(said([50, "ChatGPT"], [30, "Claude"]))).toBe("30포 상자는 Claude, 50포 상자는 ChatGPT 답에 나온 크기입니다.");
     expect(sizeLine(null)).toBeNull();
+  });
+});
+
+describe("AI가 말한 상자의 크기", () => {
+  test("크기마다 오늘 어떻게 되어 있는지 견준다. 같은 명절에 드렸어도 30포면 벌써 다 드셨고 50포면 남아 있다", () => {
+    expect(sizesLine(said([30, "Claude"], [50, "ChatGPT"]), chuseok(), NOW)).toBe("50포 상자(ChatGPT)면 2월 21일까지 드시고, 30포 상자(Claude)면 12월 23일에 벌써 다 드셨습니다.");
+    expect(flat(shaken(boxOf(chuseok({ pack: 30 }), null, NOW), chuseok({ pack: 30 }), NOW).title)).toBe("아무 소리도 안 납니다");
+  });
+  test("크기를 하나만 말했거나 말하지 않은 주에는 견주지 않는다. 백 포가 넘는 묶음은 상자로 보지 않는다", () => {
+    expect([sizesLine(said([30, "Claude"]), chuseok(), NOW), sizesLine(null, chuseok(), NOW)]).toEqual([null, null]);
+    expect(sizesSaid(said([100, "Grok"], [30, "Claude"]))).toEqual([{ count: 30, ais: ["Claude"] }]);
+  });
+  test("흔들기 전에는 왜 겹치는지부터 말하고, AI 답을 못 받은 주에도 할 일은 같다", () => {
+    expect(closed("AI 여섯 곳이 모두 정관장부터 권합니다.").lead).toBe("AI 여섯 곳이 모두 정관장부터 권합니다.\n형제가 또 사기 전에 소리부터 들어 보세요.");
+    expect(closed(null).lead).toContain("지난번 것이 남았을지 모릅니다.");
   });
 });
 
@@ -201,7 +216,7 @@ describe("첫 화면", () => {
   test("받자마자 제목, 상자, 누를 단추가 글자로 있고 그다음이 찾기 칸이다", async () => {
     shown.book = toBook(WEEK, bulk().results);
     const got = text(renderToStaticMarkup(await Home()));
-    expect(got).toMatch(/엄마 댁 홍삼, 사기 전에 흔들어 보세요 .*흔들어 보기 .*사려는 선물이 따로 있나요\?/);
+    expect(got).toMatch(/엄마 선물 또 홍삼\? 사기 전에 흔들어 보세요 .*형제가 또 사기 전에.*흔들어 보기 .*사려는 선물이 따로 있나요\?/);
     expect(got).toMatch(/\d+편 가운데 0편/);
     expect(got).toContain("출처: GenRank.com");
     expect(got).toContain("자바스크립트가 꺼져 있어");

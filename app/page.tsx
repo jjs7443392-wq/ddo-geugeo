@@ -9,13 +9,14 @@ import { Foot, Top } from "@/components/Top";
 import { today } from "@/lib/dates";
 import { packOf } from "@/lib/dose";
 import { giftBook, sizesOf, weeksOf } from "@/lib/genrank";
-import { calendarPath, redOf, START } from "@/lib/hongsam";
+import { calendarPath, givenName, redOf, START } from "@/lib/hongsam";
 import { PARENTS } from "@/lib/questions";
 import { plain } from "@/lib/shape";
 import { answersOf, silent } from "@/lib/silence";
-import { arrived, boxOf, gaveLine, sample } from "@/lib/shake";
+import { boxOf, sample, sizesLine } from "@/lib/shake";
 import { ahead, gist, roundsOf } from "@/lib/story";
 import { ENOUGH, tally, tenth } from "@/lib/weeks";
+import { shortLabel } from "@/lib/verdict";
 import { ko, koreanDate, whole, withKind } from "@/lib/words";
 import "@/app/shake.css";
 
@@ -36,6 +37,13 @@ export default async function Home() {
   const often = weeks.length >= ENOUGH ? tenth(sum) : null;
   const given = sample(dose, now);
   const box = boxOf(given, null, now);
+  const sizes = sizesLine(dose, given, now);
+  const [day, there] = [givenName(given), box.next];
+  const counted = box.left === 0
+    ? `${day}에 셋이 드린 홍삼은 ${koreanDate(box.last)}에 다 드셨습니다`
+    : `${day}에 셋이 드린 홍삼, 오늘 ${box.left}포가 남았고 ${there?.left ? `${there.name}에도 ${there.left}포가 남습니다` : `${there?.name ?? "다음"} 전에 다 드십니다`}`;
+  // 엄마 선물을 물은 이 주의 답에서 맨 먼저 나온 이름
+  const first = rounds.find((r) => r.q === PARENTS);
   // 찾기 보기: 첫 추천이 겹친 이름과, 정관장을 맡고 나면 앞에 오는 이름
   const tops = rounds.flatMap((r) => {
     const top = r.heard.find((h) => h.gift === gist(r).label);
@@ -46,7 +54,7 @@ export default async function Home() {
 
   return (
     <>
-      <Shake dose={dose} gift={red?.gift ?? "홍삼"} ahead={red && rounds[0] ? ahead(rounds[0]) : null} week={week} top={<Top />} now={now} />
+      <Shake dose={dose} gift={red?.gift ?? "홍삼"} next={red && first ? (first.next[first.heard.find((h) => h.gift === red.gift)?.slug ?? ""] ?? null) : null} ahead={red && first ? ahead(first) : null} week={week} top={<Top />} now={now} />
       <Again born={!!red} />
       <main className="page">
         <noscript><p><b>자바스크립트가 꺼져 있어 상자를 흔들 수 없습니다. 센 값은 아래에 글로도 적어 두었습니다.</b></p></noscript>
@@ -61,8 +69,14 @@ export default async function Home() {
           <ul>
             {box.next && (
               <li>
-                <b>{gaveLine(given)} {whole(arrived(box, given).title)}</b>
-                <span>하루 한 포씩 {koreanDate(box.last)}이 마지막 포입니다. <Sizes dose={dose} week={week} /></span>
+                <b>{counted}</b>
+                <span>{sizes ? `${whole(sizes)} 한 상자가 몇 포인지는 AI마다 다르게 답했습니다.` : `하루 한 포씩 ${koreanDate(box.last)}이 마지막 포입니다.`} <Sizes dose={dose} week={week} /></span>
+              </li>
+            )}
+            {first && (
+              <li>
+                <Link href={`/q/${PARENTS}`}><b>엄마 선물을 물으면 맨 먼저 나온 이름</b></Link>
+                <span>{first.heard.map((h) => `${shortLabel(h.ai)} ${h.gift}`).join(", ")} <From slug={PARENTS} week={week} /></span>
               </li>
             )}
             {red && (
@@ -80,7 +94,7 @@ export default async function Home() {
             {talk && silent(talk) && (
               <li>
                 <Link href="/door#nobody"><b>다른 식구에게 물어보라고 한 답은 {talk.read}편 가운데 {answersOf(talk, "people")}편</b></Link>
-                <span>선물을 물은 질문 {talk.asked}개의 답을 모두 읽고 셌습니다. {koreanDate(week)} 주</span>
+                <span>선물을 물은 질문 {talk.asked}개의 답을 모두 읽고 셌습니다. 엄마 선물을 물은 답 {talk.reads[PARENTS] ?? 0}편에도 없었습니다. <From slug={PARENTS} week={week} /></span>
               </li>
             )}
           </ul>

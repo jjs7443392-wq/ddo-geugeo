@@ -1,17 +1,20 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { outIcs } from "@/lib/calendar";
+import { place, put } from "@/lib/claim";
 import { addDays, today } from "@/lib/dates";
 import { MAKER_PACK, packsSaid, type Dose } from "@/lib/dose";
 import { DAY_NAME, lastTime, leftOf, ORDER, type Birth, type Given } from "@/lib/hongsam";
+import { pack, type Plan } from "@/lib/plan";
 import { PARENTS } from "@/lib/questions";
-import { sendText, type Sent } from "@/lib/send";
-import { after, arrived, boxFrom, boxNote, boxOf, codeOfBox, howLine, isGuess, poured, sample, shaken, sizeLine, type Buy } from "@/lib/shake";
-import { savedBirth, savedLeft, saveLeft } from "@/lib/store";
-import { COUNT, MOM } from "@/lib/story";
-import { josa, ko, koreanDate, wantPath, whole } from "@/lib/words";
+import { send, SENT_SAY, sendText, type Sent } from "@/lib/send";
+import { after, arrived, boxFrom, boxNote, boxOf, closed, codeOfBox, howLine, isGuess, poured, sample, shaken, sizeLine, sizesSaid, type Buy } from "@/lib/shake";
+import { savedBirth, savedLeft, saveLeft, saveMyName, savePlan } from "@/lib/store";
+import { COUNT, MOM, WHO } from "@/lib/story";
+import { aheadOf, josa, ko, koreanDate, wantPath, whole, type Next } from "@/lib/words";
 import { From } from "./From";
 import { Play, type Hush } from "./play";
 import { Sizes } from "./Sizes";
@@ -25,10 +28,17 @@ const LEAD: Record<Whose, string> = { sample: "지난번 것이 남았을지 모
 const CUT = "받은 주소가 잘려 식구가 보낸 상자를 못 열었습니다.";
 const SAID: Record<Sent, string> = { sent: "보냈습니다. 식구가 열면 똑같은 상자가 나옵니다.", copied: "글과 주소를 복사했습니다. 단톡방에 붙여 넣으세요.", stopped: "", failed: "복사하지 못했습니다. 주소창의 주소를 길게 눌러 보내 주세요." };
 
+/** 그 자리에서 한 찜. kept: 이 휴대폰에 적었는지, sent: 단톡방에 보냈는지 */
+type Mine = { who: string; plan: Plan; kept: boolean; sent: Sent | null };
+/** 엄마 선물을 바로 넣어도 되는 목록 */
+const MOMS = ["엄마", "부모님"];
+
 type Props = {
   dose: Dose | null;
   /** 찜할 때 적을 이름 */
   gift: string;
+  /** 그 선물을 빼면 AI가 맨 앞에 둔 이름. 단톡방에 가는 글에 적는다 */
+  next: Next | null;
   /** "AI 여섯 곳이 모두 정관장부터 권합니다." 겹치지 않은 주에는 없음 */
   ahead: string | null;
   week: string;
@@ -37,7 +47,8 @@ type Props = {
 };
 
 /** 사기 전에 흔들어 보는 상자. 지난번에 드린 홍삼이 오늘 몇 포 남았는지 소리와 움직임으로 먼저 알려 준다 */
-export function Shake({ dose, gift, ahead, week, top, now: built }: Props) {
+export function Shake({ dose, gift, next, ahead, week, top, now: built }: Props) {
+  const router = useRouter();
   const [now, setNow] = useState(built);
   const [birth, setBirth] = useState<Birth | null>(null);
   const [whose, setWhose] = useState<Whose>("sample");
@@ -49,6 +60,9 @@ export function Shake({ dose, gift, ahead, week, top, now: built }: Props) {
   /** 새로 산 것까지 넣고 뚜껑을 얹었는지 */
   const [lid, setLid] = useState(false);
   const [note, setNote] = useState("");
+  const [mine, setMine] = useState<Mine | null>(null);
+  /** 우리 집 상자를 적는 칸을 폈는지 */
+  const [edit, setEdit] = useState(false);
   /** 열어 둔 화면에서 식구가 보낸 다른 상자를 누르면 새로 연다 */
   const [turn, setTurn] = useState(0);
   const [hand, setHand] = useState(false);
@@ -93,6 +107,10 @@ export function Shake({ dose, gift, ahead, week, top, now: built }: Props) {
     setLift(0);
     setCount("");
     setNote("");
+    setMine(null);
+    setEdit(false);
+    // 찜할 때 나올 식구 얼굴을 미리 받아 둔다
+    WHO[4]!.forEach((_, i) => (new Image().src = `/kids/${i + 1}-smile.webp`));
     const again = () => setTurn((n) => n + 1);
     // 열어 둔 채 날이 바뀌었으면 돌아왔을 때 오늘 남은 만큼 다시 채운다
     const back = () => document.visibilityState === "visible" && today() !== day && again();
@@ -169,6 +187,26 @@ export function Shake({ dose, gift, ahead, week, top, now: built }: Props) {
     setLift(p && total > box.all ? Math.max(18, p.peak()) : 0);
     setTimeout(() => p?.knock(), 420);
   }
+  /** 상자가 닫힌 그 자리에서 찜한다. 누구 목록인지 헷갈리거나 이미 맡은 식구가 있으면 찜 화면에서 묻는다 */
+  function claim(who: string) {
+    const { plan, ask } = place(gift, "부모님", MOMS);
+    saveMyName(who);
+    if (ask) return router.push(`/family#p=${pack(plan)}&want=${encodeURIComponent(gift)}`);
+    const now = put(plan, who, gift);
+    setNote("");
+    setMine({ who, plan: now, kept: savePlan(now), sent: null });
+  }
+  async function room(m: Mine) {
+    const sent = await send(m.plan, next, week);
+    setMine({ ...m, sent });
+    setNote(SENT_SAY[sent]);
+  }
+  /** AI가 말한 다른 크기로 바꿔 흔들어 본다. 우리 집 것으로 적지 않는다 */
+  function resize(size: number) {
+    if (size === given.pack) return;
+    reset({ ...given, pack: size });
+    play.current?.shake(500);
+  }
   /** 상자를 새로 채우고 처음이나 흔든 다음으로 돌아간다 */
   function reset(g: Given, to: Step = "open", born = birth) {
     const { left, all } = leftOf(g, now);
@@ -179,6 +217,7 @@ export function Shake({ dose, gift, ahead, week, top, now: built }: Props) {
     setCount("");
     setLift(0);
     setNote("");
+    setMine(null);
     play.current?.fill(left, all);
   }
   function change(next: Partial<Given>) {
@@ -213,7 +252,8 @@ export function Shake({ dose, gift, ahead, week, top, now: built }: Props) {
   const how = step === "each" || step === "one" || step === "rest" ? step : null;
   const say: Say =
     step === "closed"
-      ? { title: "엄마 댁 홍삼, 사기\u00a0전에 흔들어\u00a0보세요", lead: `${cut ? CUT : LEAD[whose]} 단추를 누르고 휴대폰을 흔들면 남은 만큼 소리가 납니다.` }
+      ? whose === "sample" && !cut ? closed(ahead) : { title: "엄마 댁 홍삼, 사기\u00a0전에 흔들어\u00a0보세요", lead: `${cut ? CUT : LEAD[whose]} 단추를 누르고 휴대폰을 흔들면 남은 만큼 소리가 납니다.` }
+      : step === "one" && mine ? { title: `${josa(mine.who, "이", "가")} ${josa(gift, "을", "를")} 찜했습니다`, lead: mine.sent === "sent" || mine.sent === "copied" ? "식구가 그 주소를 열면 같은 목록이 나옵니다.\n남은 사람은 다른 선물을 고르면 됩니다." : "단톡방에 보내면 식구도 같은 목록을 봅니다.\n그래야 형제가 또 사지 않습니다." }
       : step === "open" ? shaken(box, given, now) : step === "day" ? arrived(box, given) : poured(box, given, how!, kids);
   const seen = step === "closed" || step === "open" ? box.left : step === "day" ? box.next!.left : after(box, given, how!, kids).total;
   /** 하나만 더해도 넘칠 때는 다른 선물을 먼저 권한다 */
@@ -221,6 +261,11 @@ export function Shake({ dose, gift, ahead, week, top, now: built }: Props) {
   const mom = step === "each" || over ? { mood: "blank", says: MOM.all } : step === "one" ? { mood: "smile", says: MOM.mine } : step === "rest" ? { mood: "smile", says: "이번엔 뭐니?" } : { mood: step === "day" && box.next!.left > 0 ? "side" : "smile", says: "" };
   const again = <button type="button" className="main" onClick={() => buy("each")} disabled={busy}>{busy ? "들고 오는 중" : `${josa(COUNT[kids]!, "이", "가")} 또 사 오면?`}</button>;
   const day = box.next?.name ?? "";
+  const ourBox = (look: "sub" | "link") => <button type="button" className={look} aria-expanded={edit} aria-controls="ours" disabled={busy} onClick={() => setEdit(!edit)}>{whose === "ours" ? "우리 집 고치기" : "우리 집은?"}</button>;
+  /** 눌러 바꿔 볼 크기. 우리 집 상자에는 드린 것의 크기가 따로 있다 */
+  const sizes = whose === "ours" || whose === "sent" ? [] : sizesSaid(dose);
+  const read = whose !== "ours" && whose !== "sent" ? dose?.packs.find((p) => p.count === given.pack) : undefined;
+  const told = mine?.sent === "sent" || mine?.sent === "copied";
 
   return (
     <section className="shake" data-step={step} data-full={step === "each" || over || undefined} data-busy={busy || undefined} onClickCapture={(e) => {
@@ -255,6 +300,11 @@ export function Shake({ dose, gift, ahead, week, top, now: built }: Props) {
       >
         <img className="peek" src={`/clay/mom-${mom.mood}.webp`} width={400} height={563} alt="" draggable={false} />
         {mom.says && <span className="word">{mom.says}</span>}
+        {step === "open" && sizes.length > 1 && (
+          <div className="sizes" data-many={sizes.length > 2 || undefined} role="group" aria-label="AI가 말한 한 상자의 크기" onPointerDown={(e) => e.stopPropagation()}>
+            {sizes.map((p) => <button type="button" key={p.count} aria-pressed={given.pack === p.count} disabled={busy} onClick={() => resize(p.count)}><b>{p.count}포<span> 상자</span></b><small>{p.ais.length > 1 ? `AI ${ko(p.ais.length)} 곳` : p.ais[0]}<span> 답</span></small></button>)}
+          </div>
+        )}
         <div className="mover" ref={mover}>
           <div className="tray" ref={tray} />
           <canvas ref={canvas} role="img" aria-label={step === "closed" ? "닫힌 홍삼 상자" : `홍삼 ${seen}포가 든 상자`} />
@@ -269,29 +319,47 @@ export function Shake({ dose, gift, ahead, week, top, now: built }: Props) {
         {step === "open" && (box.left > 0 && box.next ? <button type="button" className="main" onClick={untilNext} disabled={busy}>{day}까지 하루 {given.eaters > 1 ? "두" : "한"} 포씩 드시면?</button> : again)}
         {step === "day" && again}
         {step === "each" && <><button type="button" className="main" onClick={() => buy("one")}>한 사람만 사기</button><button type="button" className="sub" onClick={() => buy("rest")}>다른 선물로</button></>}
-        {step === "one" && !over && <><Link className="main" href={wantPath(gift)}>내가 산다고 찜하기</Link><button type="button" className="sub" onClick={() => buy("rest")}>다른 선물로</button></>}
+        {step === "one" && !over && !mine && (
+          <>
+            <div className="who" role="group" aria-label="누가 사나요">
+              {WHO[4]!.map((w, i) => <button type="button" key={w} aria-label={`${w}, ${gift} 찜하기`} onClick={() => claim(w)}><img src={`/kids/${i + 1}-smile.webp`} width={240} height={i % 2 ? 417 : 441} alt="" /><b>{w}</b></button>)}
+            </div>
+            <Link className="link" href={wantPath(gift)}>며느리, 사위라면</Link>
+            <button type="button" className="link" onClick={() => buy("rest")}>다른 선물로</button>
+          </>
+        )}
+        {step === "one" && mine && (
+          <>
+            {told ? <Link className="main" href={`/family#p=${pack(mine.plan)}`}>찜 목록 열기</Link> : <button type="button" className="main" onClick={() => room(mine)}>단톡방에 보내기</button>}
+            <button type="button" className="link" onClick={() => (setNote(""), setMine(null))}>{josa(mine.who, "이", "가")} 아니에요</button>
+          </>
+        )}
         {step === "one" && over && <><button type="button" className="main" onClick={() => buy("rest")}>다른 선물로</button><Link className="sub" href={wantPath(gift)}>그래도 찜하기</Link></>}
         {step === "rest" && <><Link className="main" href={`/q/${PARENTS}#alone`}>AI 한 곳만 말한 선물 보기</Link><button type="button" className="sub" onClick={() => buy("one")}>한 사람만 사기</button></>}
-        {(step === "open" || step === "day") && <button type="button" className="link" onClick={start} disabled={busy}>다시 흔들기</button>}
+        {(step === "open" || step === "day") && ourBox("sub")}
       </div>
+      {edit && (
+        <div className="ours" id="ours">
+          <Ours given={given} birth={birth} dose={dose} now={now} onChange={change} />
+          <p className="fine">이 휴대폰에만 적어 둡니다.{whose === "ours" && <> <button type="button" className="link" onClick={() => { saveLeft(null); setWhose("sample"); setEdit(false); forget(); reset(sample(dose, now)); }}>지우기</button></>}</p>
+          {box.left > 0 && <button type="button" className="sub" onClick={save}>떨어지는 날 휴대폰 달력에 넣기</button>}
+        </div>
+      )}
       <p className="fine src-line">
         <span role="status">{note}</span>
         {note ? null
-          : step === "closed" ? "소리를 켜 두세요. 상자를 손가락으로 잡고 흔들어도 됩니다."
+          : step === "closed" ? <>드린 날부터 하루 한 포씩 뺀 만큼 소리가 납니다. 소리를 켜 두세요. {whose === "sample" && ahead && <From slug={PARENTS} week={week} />}</>
           : mute === "tap" ? "상자를 한 번 누르고 다시 흔들면 소리도 납니다."
           : mute === "late" ? "소리를 아직 받지 못했습니다. 조금 뒤에 다시 흔들어 보세요."
           : step === "open" ? <>{sizeLine(dose) ? <Sizes dose={dose} week={week} /> : given.pack === MAKER_PACK ? "답에 상자 크기가 없는 주라 제조사 상품의 30포로 셌습니다." : howLine(given)}{hand ? " 휴대폰을 기울이면 한쪽으로 쏠립니다." : barred && " 휴대폰의 움직임을 쓰지 못하니 상자를 손가락으로 잡고 흔들어 보세요."}</>
-          : step === "day" ? howLine(given)
+          : step === "day" ? <>{howLine(given)} {read && <>상자 크기는 {read.ai} 답에서 읽었습니다. <From slug={read.slug} week={read.week ?? week} /></>}</>
+          : mine && !mine.kept ? "이 브라우저는 창을 닫으면 찜을 잊습니다. 닫기 전에 단톡방에 보내 두세요."
+          : mine && next ? <>남은 형제는 이것부터 보세요. {josa(gift, "을", "를")} 빼면 {aheadOf(next)} 맨 앞에 뒀습니다. <From slug={PARENTS} week={week} /></>
           : ahead ? <>엄마 선물을 물으면 {ahead} <From slug={PARENTS} week={week} /></> : howLine(given)}
       </p>
       {step !== "closed" && <div className="more">
-        <details className="ours">
-          <summary>{whose === "ours" ? "우리 집 상자 고치기" : "우리 집으로 바꾸기"}</summary>
-          <Ours given={given} birth={birth} dose={dose} now={now} onChange={change} />
-          <p className="fine">이 휴대폰에만 적어 둡니다.{whose === "ours" && <> <button type="button" className="link" onClick={() => { saveLeft(null); setWhose("sample"); forget(); reset(sample(dose, now)); }}>지우기</button></>}</p>
-          {box.left > 0 && <button type="button" className="sub" onClick={save}>떨어지는 날 휴대폰 달력에 넣기</button>}
-        </details>
-        {(step !== "open" || whose === "ours") && <button type="button" className="link" onClick={tell}>이 상자, 단톡방에 보내기</button>}
+        {step === "open" || step === "day" ? <button type="button" className="link" onClick={start} disabled={busy}>다시 흔들기</button> : ourBox("link")}
+        {(step !== "open" || whose === "ours") && !mine && <button type="button" className="link" onClick={tell}>이 상자, 단톡방에 보내기</button>}
         {ahead && step !== "open" && step !== "day" && <Link className="link" href="/door">형제가 저마다 AI에게 물으면?</Link>}
         {how && <button type="button" className="link" onClick={() => reset(given, "closed")}>처음부터</button>}
       </div>}
