@@ -120,8 +120,8 @@ export function Shake({ dose, gift, ahead, week, top, now: built }: Props) {
     setBarred(ok === false && window.matchMedia("(pointer: coarse)").matches);
     setHand(!!play.current?.sensing && !play.current.calm);
   }
-  /** 화면을 아래로 밀어 둔 채 단추를 눌렀으면 상자가 보이는 데까지만 올린다. 안 보이는 상자는 움직이지 않는다 */
-  const show = () => tray.current?.scrollIntoView({ block: "nearest", behavior: play.current?.calm ? "auto" : "smooth" });
+  /** 화면을 아래로 밀어 둔 채 단추를 눌렀으면 바뀔 글과 상자가 다시 보이게 올린다. 안 보이는 상자는 움직이지 않는다 */
+  const show = () => tray.current?.closest("section")?.querySelector("h1")?.scrollIntoView({ block: "nearest", behavior: play.current?.calm ? "auto" : "smooth" });
   /** 아이폰은 처음 누르면 움직임을 써도 되는지 묻는다. 창 뒤에서 상자가 먼저 열리지 않게 답을 듣고 나서 흔든다 */
   async function start() {
     show();

@@ -9,7 +9,7 @@
 .shake > .top, .speak, .ground { padding-inline: var(--side); }
 /* 제목은 어느 폭에서나 두 줄까지. 누를 때마다 글의 길이가 달라져도 상자가 움직이지 않게 두 줄과 두 줄만큼 자리를 잡아 둔다 */
 .speak { --big: clamp(1.45rem, 7.4vw, 3.1rem); position: relative; z-index: 5; display: grid; gap: .45rem; align-content: end; min-height: calc(var(--big) * 2.48 + 3.7rem); pointer-events: none; }
-.speak h1 { font-size: var(--big); }
+.speak h1 { font-size: var(--big); scroll-margin-top: .9rem; }
 .speak p { max-width: 30rem; line-height: 1.5; }
 .table { position: relative; height: clamp(16.5rem, 100vh - 21.5rem, 30rem); height: clamp(16.5rem, 100svh - 21.5rem, 30rem); margin-inline: auto; max-width: 34rem; container-type: size; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
 .table:active { cursor: grabbing; }
