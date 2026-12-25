@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { From } from "@/components/From";
+import { Going } from "@/components/Going";
 import { Sizes } from "@/components/Sizes";
 import { Again } from "@/components/MyList";
 import { Search } from "@/components/Search";
@@ -14,9 +15,9 @@ import { PARENTS } from "@/lib/questions";
 import { plain } from "@/lib/shape";
 import { answersOf, silent } from "@/lib/silence";
 import { boxOf, sample, sizesLine } from "@/lib/shake";
-import { ahead, gist, roundsOf } from "@/lib/story";
+import { ahead, gist, KNOWN, roundsOf } from "@/lib/story";
 import { ENOUGH, tally, tenth } from "@/lib/weeks";
-import { shortLabel } from "@/lib/verdict";
+import { shortLabel, topic } from "@/lib/verdict";
 import { ko, koreanDate, whole, withKind } from "@/lib/words";
 import "@/app/shake.css";
 
@@ -44,6 +45,8 @@ export default async function Home() {
     : `${day}에 셋이 드린 홍삼, 오늘 ${box.left}포가 남았고 ${there?.left ? `${there.name}에도 ${there.left}포가 남습니다` : `${there?.name ?? "다음"} 전에 다 드십니다`}`;
   // 엄마 선물을 물은 이 주의 답에서 맨 먼저 나온 이름
   const first = rounds.find((r) => r.q === PARENTS);
+  const rows = rounds.filter((r) => r.q !== PARENTS && r.heard.length >= KNOWN);
+  const rest = questions.filter((q) => q.slug !== PARENTS && !rows.some((r) => r.q === q.slug));
   // 찾기 보기: 첫 추천이 겹친 이름과, 정관장을 맡고 나면 앞에 오는 이름
   const tops = rounds.flatMap((r) => {
     const top = r.heard.find((h) => h.gift === gist(r).label);
@@ -54,7 +57,7 @@ export default async function Home() {
 
   return (
     <>
-      <Shake dose={dose} gift={red?.gift ?? "홍삼"} next={red && first ? (first.next[first.heard.find((h) => h.gift === red.gift)?.slug ?? ""] ?? null) : null} ahead={red && first ? ahead(first) : null} week={week} top={<Top />} now={now} />
+      <Shake dose={dose} gift={red?.gift ?? "홍삼"} next={red && first ? (first.next[first.heard.find((h) => h.gift === red.gift)?.slug ?? ""] ?? null) : null} ahead={red && first ? ahead(first) : null} odds={weeks.length >= ENOUGH ? { hit: sum.hit, all: sum.all, since: weeks[0]!.week } : null} week={week} top={<Top />} now={now} />
       <Again born={!!red} />
       <main className="page">
         <noscript><p><b>자바스크립트가 꺼져 있어 상자를 흔들 수 없습니다. 센 값은 아래에 글로도 적어 두었습니다.</b></p></noscript>
@@ -70,7 +73,7 @@ export default async function Home() {
             {box.next && (
               <li>
                 <b>{counted}</b>
-                <span>{sizes ? `${whole(sizes)} 한 상자가 몇 포인지는 AI마다 다르게 답했습니다.` : `하루 한 포씩 ${koreanDate(box.last)}이 마지막 포입니다.`} <Sizes dose={dose} week={week} /></span>
+                <span>{sizes ? `${whole(sizes)} 한 상자가 몇 포인지는 AI마다 다르게 답했습니다.` : `하루 한 포씩 ${koreanDate(box.last)}이 마지막 포입니다.`} <Sizes dose={dose} week={week} bare={!!sizes} /></span>
               </li>
             )}
             {first && (
@@ -99,6 +102,19 @@ export default async function Home() {
             )}
           </ul>
         </section>
+        {rows.length > 0 && (
+          <section className="others">
+            <h2>다른 선물도 겹칠까요?</h2>
+            <p>선물마다 AI가 맨 먼저 권한 이름입니다. 누르면 답마다 무엇을 권했는지 봅니다.</p>
+            <ul>{rows.map((r) => <li key={r.q}><Link href={`/q/${encodeURIComponent(r.q)}`}><b>{r.ask}</b> <span>{whole(gist(r).line)} <Going /></span></Link></li>)}</ul>
+            {rest.length > 0 && (
+              <details>
+                <summary>개업, 집들이, 아이 선물까지 {rest.length}가지 더 보기</summary>
+                <ul>{rest.map((q) => <li key={q.slug}><Link href={`/q/${encodeURIComponent(q.slug)}`}><span>{topic(q.text)} <Going /></span></Link></li>)}</ul>
+              </details>
+            )}
+          </section>
+        )}
       </main>
       <Foot week={week} />
     </>

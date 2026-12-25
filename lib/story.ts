@@ -52,6 +52,9 @@ export function deal(round: Round, n: number, random = Math.random): Hand[] {
   return WHO[n]!.map((who) => ({ who, ...left.splice(Math.floor(random() * left.length), 1)[0]! }));
 }
 
+/** 첫 추천을 아는 AI가 이만큼은 되어야 겹치는지 한 줄로 말한다 */
+export const KNOWN = 4;
+
 /** 이 질문에 AI들이 맨 먼저 한 말을 한 줄로. label은 상자에 적을 이름, 저마다 다르면 null */
 export function gist({ asked, heard }: Round): { line: string; label: string | null } {
   const gifts = heard.map((h) => h.gift);

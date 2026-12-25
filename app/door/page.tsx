@@ -9,7 +9,7 @@ import { today } from "@/lib/dates";
 import { giftBook, weeksOf } from "@/lib/genrank";
 import { redOf } from "@/lib/hongsam";
 import { PARENTS } from "@/lib/questions";
-import { brief, gist, roundsOf, type Round } from "@/lib/story";
+import { brief, gist, KNOWN, roundsOf, type Round } from "@/lib/story";
 import { HOME_LINE, topic } from "@/lib/verdict";
 import { genrankQuestion, koreanDate } from "@/lib/words";
 import "@/app/room.css";
@@ -20,8 +20,6 @@ export const revalidate = 3600;
 const [title, description] = ["셋이 저마다 AI에게 물으면 장롱 문이 닫힐까", "형제 셋이 서로 다른 AI에게 엄마 선물을 물었을 때 몇 번이나 같은 상자를 들고 오는지, 지난 아홉 주의 답으로 세어 봅니다."];
 export const metadata: Metadata = { title, description, alternates: { canonical: "/door" }, openGraph: { title, description, url: "/door" } };
 
-/** 첫 추천을 아는 AI가 이만큼은 되어야 겹치는지 한 줄로 말한다 */
-const KNOWN = 4;
 
 /** 엄마 장롱: 남매가 저마다 AI에게 물어 온 상자를 넣고 문을 닫아 본다 */
 export default async function Door() {

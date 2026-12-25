@@ -94,7 +94,7 @@ describe("AI가 말한 상자의 크기", () => {
     expect(sizesSaid(said([100, "Grok"], [30, "Claude"]))).toEqual([{ count: 30, ais: ["Claude"] }]);
   });
   test("흔들기 전에는 왜 겹치는지부터 말하고, AI 답을 못 받은 주에도 할 일은 같다", () => {
-    expect(closed("AI 여섯 곳이 모두 정관장부터 권합니다.").lead).toBe("AI 여섯 곳이 모두 정관장부터 권합니다.\n형제가 또 사기 전에 소리부터 들어 보세요.");
+    expect(closed("AI 여섯 곳이 모두 정관장부터 권합니다.").lead).toBe("AI 여섯 곳이 모두 정관장부터 권합니다.\n형제가 또 사기 전에 몇 포 남았는지 들어 보세요.");
     expect(closed(null).lead).toContain("지난번 것이 남았을지 모릅니다.");
   });
 });

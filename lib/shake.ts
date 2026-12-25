@@ -69,7 +69,7 @@ export function after(b: Box, g: Given, buy: Buy, kids: number): { added: number
 /** 흔들기 전. 보기로 둔 상자에서는 왜 형제끼리 겹치는지부터 말한다. ahead: "AI 여섯 곳이 모두 정관장부터 권합니다." */
 export const closed = (ahead: string | null): { title: string; lead: string } => ({
   title: "엄마\u00a0선물 또\u00a0홍삼? 사기\u00a0전에 흔들어\u00a0보세요",
-  lead: `${ahead ?? "지난번 것이 남았을지 모릅니다."}\n형제가 또 사기 전에 소리부터 들어 보세요.`,
+  lead: `${ahead ?? "지난번 것이 남았을지 모릅니다."}\n형제가 또 사기 전에 몇 포 남았는지 들어 보세요.`,
 });
 
 /** 흔든 다음 눌러 바꿔 볼 상자. AI마다 다르게 말한 크기 가운데 한 상자로 볼 수 있는 것 */

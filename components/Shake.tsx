@@ -41,13 +41,15 @@ type Props = {
   next: Next | null;
   /** "AI 여섯 곳이 모두 정관장부터 권합니다." 겹치지 않은 주에는 없음 */
   ahead: string | null;
+  /** 형제 셋이 저마다 다른 AI에게 물었을 때를 모두 짝지은 수와, 둘 이상이 같은 브랜드를 들은 수. since: 센 첫 주 */
+  odds: { hit: number; all: number; since: string } | null;
   week: string;
   top: React.ReactNode;
   now: string;
 };
 
 /** 사기 전에 흔들어 보는 상자. 지난번에 드린 홍삼이 오늘 몇 포 남았는지 소리와 움직임으로 먼저 알려 준다 */
-export function Shake({ dose, gift, next, ahead, week, top, now: built }: Props) {
+export function Shake({ dose, gift, next, ahead, odds, week, top, now: built }: Props) {
   const router = useRouter();
   const [now, setNow] = useState(built);
   const [birth, setBirth] = useState<Birth | null>(null);
@@ -308,7 +310,7 @@ export function Shake({ dose, gift, next, ahead, week, top, now: built }: Props)
         <div className="mover" ref={mover}>
           <div className="tray" ref={tray} />
           <canvas ref={canvas} role="img" aria-label={step === "closed" ? "닫힌 홍삼 상자" : `홍삼 ${seen}포가 든 상자`} />
-          <div className="face"><b>{whose === "ours" ? "우리 집" : "엄마 댁"} 홍삼</b><span>{given.day === "other" ? koreanDate(given.date) : DAY_NAME[given.day]}에 드린 {ko(given.boxes)}&nbsp;상자</span></div>
+          <div className="face"><b>{whose === "ours" ? "우리 집" : "엄마 댁"} 홍삼</b><span>{(whose === "sample" || whose === "shown") && "보기: "}{given.day === "other" ? koreanDate(given.date) : DAY_NAME[given.day]}에 드린 {ko(given.boxes)}&nbsp;상자</span></div>
           <div className="lid" style={{ "--lift": `${-lift}px` } as React.CSSProperties} data-on={step === "closed" || (!!how && lid) || undefined} data-tilt={over || undefined} />
         </div>
         {count && <p className="tally" aria-hidden="true">{whole(count)}</p>}
@@ -351,8 +353,9 @@ export function Shake({ dose, gift, next, ahead, week, top, now: built }: Props)
           : step === "closed" ? <>드린 날부터 하루 한 포씩 뺀 만큼 소리가 납니다. 소리를 켜 두세요. {whose === "sample" && ahead && <From slug={PARENTS} week={week} />}</>
           : mute === "tap" ? "상자를 한 번 누르고 다시 흔들면 소리도 납니다."
           : mute === "late" ? "소리를 아직 받지 못했습니다. 조금 뒤에 다시 흔들어 보세요."
-          : step === "open" ? <>{sizeLine(dose) ? <Sizes dose={dose} week={week} /> : given.pack === MAKER_PACK ? "답에 상자 크기가 없는 주라 제조사 상품의 30포로 셌습니다." : howLine(given)}{hand ? " 휴대폰을 기울이면 한쪽으로 쏠립니다." : barred && " 휴대폰의 움직임을 쓰지 못하니 상자를 손가락으로 잡고 흔들어 보세요."}</>
+          : step === "open" ? <>{read ? <>{josa(read.ai, "은", "는")} 이렇게 답했습니다. “{read.text}” <From slug={read.slug} week={read.week ?? week} /></> : sizeLine(dose) ? <Sizes dose={dose} week={week} /> : given.pack === MAKER_PACK ? "답에 상자 크기가 없는 주라 제조사 상품의 30포로 셌습니다." : howLine(given)}{hand ? " 휴대폰을 기울이면 한쪽으로 쏠립니다." : barred && " 휴대폰의 움직임을 쓰지 못하니 상자를 손가락으로 잡고 흔들어 보세요."}</>
           : step === "day" ? <>{howLine(given)} {read && <>상자 크기는 {read.ai} 답에서 읽었습니다. <From slug={read.slug} week={read.week ?? week} /></>}</>
+          : step === "each" && odds && kids === 3 ? <>형제 셋이 저마다 다른 AI에게 물으면 {odds.all}가지 가운데 {odds.hit}가지에서 둘 이상이 같은 브랜드를 맨 먼저 듣습니다. <From slug={PARENTS} week={week} since={odds.since} /></>
           : mine && !mine.kept ? "이 브라우저는 창을 닫으면 찜을 잊습니다. 닫기 전에 단톡방에 보내 두세요."
           : mine && next ? <>남은 형제는 이것부터 보세요. {josa(gift, "을", "를")} 빼면 {aheadOf(next)} 맨 앞에 뒀습니다. <From slug={PARENTS} week={week} /></>
           : ahead ? <>엄마 선물을 물으면 {ahead} <From slug={PARENTS} week={week} /></> : howLine(given)}
@@ -360,7 +363,7 @@ export function Shake({ dose, gift, next, ahead, week, top, now: built }: Props)
       {step !== "closed" && <div className="more">
         {step === "open" || step === "day" ? <button type="button" className="link" onClick={start} disabled={busy}>다시 흔들기</button> : ourBox("link")}
         {(step !== "open" || whose === "ours") && !mine && <button type="button" className="link" onClick={tell}>이 상자, 단톡방에 보내기</button>}
-        {ahead && step !== "open" && step !== "day" && <Link className="link" href="/door">형제가 저마다 AI에게 물으면?</Link>}
+        {ahead && step !== "open" && step !== "day" && <Link className="link" href="/door">무엇을 듣는지 보기</Link>}
         {how && <button type="button" className="link" onClick={() => reset(given, "closed")}>처음부터</button>}
       </div>}
       </div>
