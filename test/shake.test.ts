@@ -5,7 +5,7 @@ import Home from "@/app/page";
 import type { Dose } from "@/lib/dose";
 import type { Given } from "@/lib/hongsam";
 import { HEALTH } from "@/lib/questions";
-import { after, arrived, boxFrom, boxNote, boxOf, closed, codeOfBox, howLine, isGuess, latest, nextOf, poured, sample, shaken, sizeLine, sizesLine, sizesSaid } from "@/lib/shake";
+import { after, arrived, boxFrom, boxNote, boxOf, closed, codeOfBox, howLine, isGuess, latest, nextOf, poured, sample, shaken, sizeLine, sizesApart, sizesLine, sizesSaid } from "@/lib/shake";
 import { toBook } from "@/lib/shape";
 import { add, eat, MOST, pileOf, pullOf, sizeFor, step, type Pile, type Tray } from "@/lib/sticks";
 import { bulk, WEEK } from "./fixture.mjs";
@@ -88,6 +88,10 @@ describe("AI가 말한 상자의 크기", () => {
   test("크기마다 오늘 어떻게 되어 있는지 견준다. 같은 명절에 드렸어도 30포면 벌써 다 드셨고 50포면 남아 있다", () => {
     expect(sizesLine(said([30, "Claude"], [50, "ChatGPT"]), chuseok(), NOW)).toBe("50포 상자(ChatGPT)면 2월 21일까지 드시고, 30포 상자(Claude)면 12월 23일에 벌써 다 드셨습니다.");
     expect(flat(shaken(boxOf(chuseok({ pack: 30 }), null, NOW), chuseok({ pack: 30 }), NOW).title)).toBe("아무 소리도 안 납니다");
+  });
+  test("같은 선물의 마지막 포가 며칠 어긋나는지: 상자 크기 차이 곱하기 상자 수, 두 분이 드시면 절반", () => {
+    const two = said([30, "Claude"], [50, "ChatGPT"]);
+    expect([sizesApart(two, chuseok(), NOW), sizesApart(two, chuseok({ eaters: 2 }), NOW), sizesApart(said([30, "Claude"]), chuseok(), NOW), sizesApart(null, chuseok(), NOW)]).toEqual([60, 30, 0, 0]);
   });
   test("크기를 하나만 말했거나 말하지 않은 주에는 견주지 않는다. 백 포가 넘는 묶음은 상자로 보지 않는다", () => {
     expect([sizesLine(said([30, "Claude"]), chuseok(), NOW), sizesLine(null, chuseok(), NOW)]).toEqual([null, null]);

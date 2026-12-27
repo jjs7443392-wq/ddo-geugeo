@@ -112,7 +112,13 @@ export function Shake({ dose, gift, next, ahead, never, odds, week, top, now: bu
     setCount("");
     setNote("");
     setMine(null);
-    setEdit(false);
+    // 아래의 '우리 집 상자를 적어 두면'을 누르고 왔으면 적는 칸을 펴 둔다
+    const write = window.location.hash === "#ours";
+    setEdit(write);
+    if (write) {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      requestAnimationFrame(() => document.getElementById("ours")?.scrollIntoView({ block: "center" }));
+    }
     // 찜할 때 나올 식구 얼굴을 미리 받아 둔다
     WHO[4]!.forEach((_, i) => (new Image().src = `/kids/${i + 1}-smile.webp`));
     const again = () => setTurn((n) => n + 1);
@@ -344,6 +350,7 @@ export function Shake({ dose, gift, next, ahead, never, odds, week, top, now: bu
       </div>
       {edit && (
         <div className="ours" id="ours">
+          <b>마지막으로 언제, 몇 상자 드렸나요?</b>
           <Ours given={given} birth={birth} dose={dose} now={now} onChange={change} />
           <p className="fine">이 휴대폰에만 적어 둡니다.{whose === "ours" && <> <button type="button" className="link" onClick={() => { saveLeft(null); setWhose("sample"); setEdit(false); forget(); reset(sample(dose, now)); }}>지우기</button></>}</p>
           {box.left > 0 && <button type="button" className="sub" onClick={save}>떨어지는 날 휴대폰 달력에 넣기</button>}

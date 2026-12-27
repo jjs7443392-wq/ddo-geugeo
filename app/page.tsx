@@ -15,7 +15,7 @@ import { PARENTS } from "@/lib/questions";
 import { plain } from "@/lib/shape";
 import { answersOf, silent } from "@/lib/silence";
 import { careLine, leftLead, stillLine, sumLeft } from "@/lib/left";
-import { boxOf, sample, sizesLine } from "@/lib/shake";
+import { boxOf, sample, sizesApart, sizesLine } from "@/lib/shake";
 import { ahead, gist, KNOWN, roundsOf } from "@/lib/story";
 import { ENOUGH, tally, tenth } from "@/lib/weeks";
 import { shortLabel, topic } from "@/lib/verdict";
@@ -67,7 +67,7 @@ export default async function Home() {
   return (
     <>
       <Shake dose={dose} gift={red?.gift ?? "홍삼"} next={red && first ? (first.next[first.heard.find((h) => h.gift === red.gift)?.slug ?? ""] ?? null) : null} ahead={red && first ? ahead(first) : null} never={red && kept && never ? { lead: never, since: kept.since } : null} odds={weeks.length >= ENOUGH ? { hit: sum.hit, all: sum.all, since: weeks[0]!.week } : null} week={week} top={<Top />} now={now} />
-      <Again born={!!red} />
+      <Again born={!!red} left={box.left} />
       <main className="page">
         <noscript><p><b>자바스크립트가 꺼져 있어 상자를 흔들 수 없습니다. 센 값은 아래에 글로도 적어 두었습니다.</b></p></noscript>
         {waiting && <p className="late" role="status">가장 새 답을 아직 받지 못해 {koreanDate(week)} 주의 답으로 보여 드립니다. 새 답이 오면 저절로 바뀝니다.</p>}
@@ -79,20 +79,22 @@ export default async function Home() {
         <section className="counted">
           <h2>AI 답으로 세어 본 것</h2>
           <ul>
-            {kept && care && (
+            {kept && (never || care) && (
               <li>
-                <b>{care}</b>
-                <span>엄마 선물을 물은 {ko(kept.weeks)} 주의 답 {kept.read}편을 모두 읽었습니다. {kept.red}편이 정관장이나 홍삼을 말했습니다. <From slug={PARENTS} week={week} since={kept.since} /></span>
-                <details>
-                  <summary>약을 살피라고 한 {kept.cares}편의 말 보기</summary>
-                  <ul>{kept.meds.map((l) => <li key={l.week + l.ai + l.text}><q>{l.text}</q> <small>{l.ai}, {koreanDate(l.week)} 주</small></li>)}</ul>
-                </details>
+                <b>{never ? `엄마 선물을 물은 답 ${kept.read}편 가운데 ${kept.red}편이 정관장이나 홍삼, 지난번 것이 몇 포 남았는지 보라고 한 답은 ${kept.left}편` : care}</b>
+                <span>{ko(kept.weeks)} 주 동안 모인 답을 모두 읽고 셌습니다.{never && care && ` 드시는 약을 살피라고 한 답은 ${kept.cares}편이었습니다.`} <From slug={PARENTS} week={week} since={kept.since} /></span>
+                {care && (
+                  <details>
+                    <summary>약을 살피라고 한 {kept.cares}편의 말 보기</summary>
+                    <ul>{kept.meds.map((l) => <li key={l.week + l.ai + l.text}><q>{l.text}</q> <small>{l.ai}, {koreanDate(l.week)} 주</small></li>)}</ul>
+                  </details>
+                )}
               </li>
             )}
-            {kept && never && !care && (
+            {box.next && (
               <li>
-                <b>엄마 선물을 물은 답 {kept.read}편 가운데 {kept.red}편이 정관장이나 홍삼을 말했고, 지난번 것이 얼마나 남았는지 말한 답은 {kept.left}편</b>
-                <span>{ko(kept.weeks)} 주 동안 모인 답을 모두 읽고 셌습니다. <From slug={PARENTS} week={week} since={kept.since} /></span>
+                <b>{counted}</b>
+                <span>{sizes ? `${whole(sizes)} 한 상자가 몇 포인지 AI마다 다르게 답해, 같은 선물인데도 마지막 포가 ${sizesApart(dose, given, now)}일 어긋납니다.` : `하루 한 포씩 ${koreanDate(box.last)}이 마지막 포입니다.`} <Sizes dose={dose} week={week} bare={!!sizes} /></span>
               </li>
             )}
             {kept && never && kept.asks > 0 && (
@@ -103,12 +105,6 @@ export default async function Home() {
                   <summary>그 {ko(kept.asks)} 편이 한 말 보기</summary>
                   <ul>{kept.have.map((l) => <li key={l.week + l.ai + l.text}><q>{l.text}</q> <small>{l.ai}, {koreanDate(l.week)} 주{firstOf(l.week, l.ai) && `, 맨 먼저 권한 이름은 ${firstOf(l.week, l.ai)}`}</small></li>)}</ul>
                 </details>
-              </li>
-            )}
-            {box.next && (
-              <li>
-                <b>{counted}</b>
-                <span>{sizes ? `${whole(sizes)} 한 상자가 몇 포인지는 AI마다 다르게 답했습니다.` : `하루 한 포씩 ${koreanDate(box.last)}이 마지막 포입니다.`} <Sizes dose={dose} week={week} bare={!!sizes} /></span>
               </li>
             )}
             {first && (

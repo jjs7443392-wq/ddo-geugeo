@@ -84,6 +84,12 @@ export function sizesLine(dose: Dose | null | undefined, g: Given, now: string):
   }).join(" ");
 }
 
+/** 같은 날 같은 수를 드려도 상자 크기를 어느 AI에게 들었느냐에 따라 마지막 포가 며칠 어긋나는지 */
+export function sizesApart(dose: Dose | null | undefined, g: Given, now: string): number {
+  const ends = sizesSaid(dose).map((p) => leftOf({ ...g, pack: p.count }, now).last).sort();
+  return ends.length < 2 ? 0 : daysBetween(ends[0]!, ends.at(-1)!);
+}
+
 const who = (g: Given) => (g.boxes > 1 ? `${josa(COUNT[g.boxes]!, "이", "가")} ` : "");
 /** "추석(9월 25일)에 셋이 50포씩 드렸다면" */
 export const gaveLine = (g: Given) => `${g.day === "other" ? koreanDate(g.date) : `${givenName(g)}(${koreanDate(g.date)})`}에 ${who(g)}${g.pack}포${g.boxes > 1 ? "씩" : "를"} 드렸다면`;
