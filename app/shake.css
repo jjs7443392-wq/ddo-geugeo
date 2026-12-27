@@ -85,7 +85,7 @@
 .counted small { display: block; font-size: .9375rem; color: var(--soft); }
 
 /* 좁으면 드린 날과 다 드시는 날이 세 줄이 되기도 한다 */
-@media (max-width: 21.99rem) { .speak { min-height: calc(var(--big) * 2.48 + 5.3rem); } .ours .line { grid-template-columns: 4.3rem; gap: .3rem; } .sizes { left: 1.25rem; } .sizes span { display: none; } }
+@media (max-width: 21.99rem) { .speak { min-height: calc(var(--big) * 2.48 + 5.3rem); } .ours { padding-inline: .7rem; } .ours .line { grid-template-columns: 4.3rem; gap: .3rem; } .ours .line button { padding-inline: 0; letter-spacing: -.04em; white-space: nowrap; } .sizes { left: 1.25rem; } .sizes span { display: none; } }
 /* cqw와 cqh를 모르는 2022년 전 브라우저: 가장 작은 화면에 맞춘 크기로 둔다 */
 @supports not (width: 1cqw) {
   .table > * { --h: 10.5rem; }
