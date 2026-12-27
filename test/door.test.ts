@@ -26,6 +26,9 @@ vi.mock("next/cache", () => ({
   },
 }));
 
+// 여기서는 받는 일을 시험하므로 담아 둔 지난 주를 비운다
+vi.mock("@/lib/past.json", () => ({ default: { weeks: {}, packs: {} } }));
+
 const pile = (...labels: string[]): Piled[] => labels.map((label, i) => ({ ai: String(i), label, same: labels.filter((l) => l === label).length > 1 }));
 /** AI마다 맨 먼저 권한 이름만 있는 질문 */
 const said = (...names: string[]): Question =>

@@ -69,6 +69,7 @@
 .counted .from::after { content: ""; position: absolute; inset: -.95rem -.4rem -.8rem; }
 .counted b { font: 700 1.125rem/1.45 var(--display); letter-spacing: -.03em; }
 .counted span { color: var(--soft); max-width: 40rem; }
+.counted .records { display: flex; flex-wrap: wrap; gap: 1.2rem 1.2rem; padding-top: 1.15rem; }
 .others ul { padding-top: .6rem; }
 .others li { border-top: 1px solid var(--line); }
 .others li a { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .7rem; min-height: 3.1rem; padding: .7rem 0; line-height: 1.5; text-decoration: none; }

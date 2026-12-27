@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { From } from "@/components/From";
+import { From, Record } from "@/components/From";
 import { Going } from "@/components/Going";
 import { Sizes } from "@/components/Sizes";
 import { Again } from "@/components/MyList";
@@ -10,11 +10,11 @@ import { Foot, Top } from "@/components/Top";
 import { today } from "@/lib/dates";
 import { packOf } from "@/lib/dose";
 import { giftBook, sizesOf, weeksOf } from "@/lib/genrank";
-import { calendarPath, givenName, redOf, START } from "@/lib/hongsam";
+import { calendarPath, givenName, ORDER, redOf, START, usualGap } from "@/lib/hongsam";
 import { PARENTS } from "@/lib/questions";
 import { plain } from "@/lib/shape";
 import { answersOf, silent } from "@/lib/silence";
-import { leftLead, sumLeft } from "@/lib/left";
+import { careLine, leftLead, stillLine, sumLeft } from "@/lib/left";
 import { boxOf, sample, sizesLine } from "@/lib/shake";
 import { ahead, gist, KNOWN, roundsOf } from "@/lib/story";
 import { ENOUGH, tally, tenth } from "@/lib/weeks";
@@ -40,6 +40,9 @@ export default async function Home() {
   // 홍삼을 말한 답과, 지난번 것이 남았는지까지 말한 답
   const kept = sumLeft(weeks, ENOUGH);
   const never = leftLead(kept);
+  const still = stillLine(kept);
+  const care = careLine(kept);
+  const firstOf = (w: string, ai: string) => weeks.find((x) => x.week === w)?.said.find((s) => s.ai === ai)?.gift;
   // 달력이 세는 상자의 크기가 나온 답
   const said = red?.dose.packs.find((p) => p.count === packOf(red.dose));
   const given = sample(dose, now);
@@ -76,16 +79,30 @@ export default async function Home() {
         <section className="counted">
           <h2>AI 답으로 세어 본 것</h2>
           <ul>
-            {kept && never && (
+            {kept && care && (
+              <li>
+                <b>{care}</b>
+                <span>엄마 선물을 물은 {ko(kept.weeks)} 주의 답 {kept.read}편을 모두 읽었습니다. {kept.red}편이 정관장이나 홍삼을 말했습니다. <From slug={PARENTS} week={week} since={kept.since} /></span>
+                <details>
+                  <summary>약을 살피라고 한 {kept.cares}편의 말 보기</summary>
+                  <ul>{kept.meds.map((l) => <li key={l.week + l.ai + l.text}><q>{l.text}</q> <small>{l.ai}, {koreanDate(l.week)} 주</small></li>)}</ul>
+                </details>
+              </li>
+            )}
+            {kept && never && !care && (
               <li>
                 <b>엄마 선물을 물은 답 {kept.read}편 가운데 {kept.red}편이 정관장이나 홍삼을 말했고, 지난번 것이 얼마나 남았는지 말한 답은 {kept.left}편</b>
-                <span>{ko(kept.weeks)} 주 동안 모인 답을 모두 읽고 셌습니다.{kept.asks > 0 && ` 이미 드시거나 쓰시는 제품부터 보라는 답은 ${kept.asks}편 있었습니다.`} <From slug={PARENTS} week={week} since={kept.since} /></span>
-                {kept.asks > 0 && (
-                  <details>
-                    <summary>그 {ko(kept.asks)} 편이 한 말 보기</summary>
-                    <ul>{kept.have.map((l) => <li key={l.week + l.ai + l.text}><q>{l.text}</q> <small>{l.ai}, {koreanDate(l.week)} 주</small></li>)}</ul>
-                  </details>
-                )}
+                <span>{ko(kept.weeks)} 주 동안 모인 답을 모두 읽고 셌습니다. <From slug={PARENTS} week={week} since={kept.since} /></span>
+              </li>
+            )}
+            {kept && never && kept.asks > 0 && (
+              <li>
+                <b>{still ?? `이미 드시거나 쓰는 것부터 보라는 답은 ${kept.asks}편`}</b>
+                <span>{still && "확인하라고 하면서 권한 것은 또 그거였습니다. "}<From slug={PARENTS} week={week} since={kept.since} /></span>
+                <details>
+                  <summary>그 {ko(kept.asks)} 편이 한 말 보기</summary>
+                  <ul>{kept.have.map((l) => <li key={l.week + l.ai + l.text}><q>{l.text}</q> <small>{l.ai}, {koreanDate(l.week)} 주{firstOf(l.week, l.ai) && `, 맨 먼저 권한 이름은 ${firstOf(l.week, l.ai)}`}</small></li>)}</ul>
+                </details>
               </li>
             )}
             {box.next && (
@@ -98,12 +115,13 @@ export default async function Home() {
               <li>
                 <Link href={`/q/${PARENTS}`}><b>엄마 선물을 물으면 맨 먼저 나온 이름</b></Link>
                 <span>{first.heard.map((h) => `${shortLabel(h.ai)} ${h.gift}`).join(", ")} <From slug={PARENTS} week={week} /></span>
+                <span className="records">{[...new Map(first.heard.map((h) => [h.slug, h.gift]))].map(([slug, name]) => <Record key={slug} slug={slug} name={name} />)}</span>
               </li>
             )}
             {red && (
               <li>
-                <Link href={calendarPath({ ...START, pack: packOf(red.dose) })}><b>셋이 네 번이면 홍삼이 며칠 치일까</b></Link>
-                <span>설, 생신, 어버이날, 추석을 음력까지 맞춰 1년 달력에 한 포씩 칠했습니다.{said && <> {said.ai} 답에 나온 {said.count}포 상자로 셌습니다. <From slug={said.slug} week={week} /></>}</span>
+                <Link href={calendarPath({ ...START, pack: packOf(red.dose) })}><b>셋이 한 해 네 번, {packOf(red.dose)}포 상자씩이면 {START.kids * ORDER.length * packOf(red.dose)}일 치</b></Link>
+                <span>{usualGap(packOf(red.dose))}. 설, 생신, 어버이날, 추석을 음력까지 맞춰 1년 달력에 한 포씩 칠했습니다.{said && <> {said.ai} 답에 나온 {said.count}포 상자로 셌습니다. <From slug={said.slug} week={week} /></>}</span>
               </li>
             )}
             {often && (

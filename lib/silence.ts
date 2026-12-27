@@ -39,7 +39,7 @@ const SHARE = /(나누|나눠)[가-힣]* (먹|마시|즐|놀|쓰|쓸|드시)/;
 const DOUBLE = /겹[치칠]|중복/;
 const CARE = /확인|체크|주의|조심|피하|피해|수 있으니|수도 있으니/;
 /** 이미 있다는 말. "이미 다른 피규어를 가지고"처럼 사이에 두 낱말까지 끼어도 고른다 */
-const ALREADY = /이미 (\S+ ){0,2}(가지|갖|있|쓰|쓸|사용|보유|드시|복용|받|사[ 는서다]|샀|산 |준비|누가|누군|많)/;
+const ALREADY = /이미 (\S+ ){0,2}(가지|갖|있|쓰|쓸|사용|보유|드시|복용|받|사[ 는서다]|샀|산 |준비|맞춘|맞췄|누가|누군|많)/;
 /** 누가 먼저 드렸다는 말일 수 있는 것 */
 const GIVEN = /이미 (\S+ ){0,2}(받|사[ 는서다]|샀|산 |준비|누가|누군)/;
 /** 형제와, 남매의 짝까지 */
@@ -52,14 +52,17 @@ const BUY = /사(다|는|서|면|고|지|려|기|야)|살 |산 |샀|준비|고�
 /** 형제가 받는 사람이거나 함께 쓰는 사람인 말: "동생에게 주기 좋은", "형제가 함께 노는" */
 const RECEIVES = /(에게|한테|께) (주|드|선물)|선물하기 좋|(함께|같이) (놀|즐|쓰|먹|마시|보|사용|나누)/;
 
+/** 한집에 사는 이야기: "어린 동생이 함께 사는지", "같이 사는 가족". 사는(買) 말로 세지 않게 뺀다 */
+const LIVE = /(함께|같이) (사는지|사시는|살고|살아|사는 (가족|식구|동생|형제|자매|아이|분|사람|집))\S*/g;
 const FUND = /돈을? 모|함께 모|모아|공동|(함께|같이) (사|살|준비|구매)|보태|나눠 내/;
 const WEAR = /겹쳐\s*(하|차|끼|입|두르|매|착용|바르|쌓|걸|신)|레이어/;
 const BODY = /성분|영양제|약(과|이|을|은|의|\s)|처방약|복용|지병|드시는/;
-const HAVE = /이미 (\S+ ){0,2}(가지|갖|있|쓰|쓸|사용|보유|많)|가지고 있|갖고 있|집에 있|평소 (쓰|사용)/;
+const HAVE = /이미 (\S+ ){0,2}(가지|갖|있|쓰|쓸|사용|보유|많|맞춘|맞췄)|가지고 있|갖고 있|집에 있|평소 (쓰|사용)/;
 const SET = /색|컬러|\d+종|세트|구성|랜덤|가챠|뽑기|피규어|디자인|무늬/;
 
 /** 문장 하나를 가른다. 고를 말이 없으면 null */
-export function talkOf(s: string): Talk | null {
+export function talkOf(line: string): Talk | null {
+  const s = line.replace(LIVE, "");
   const [twice, already, kin, others, tell] = [TWICE, ALREADY, KIN, OTHERS, TELL].map((re) => re.test(s)) as [boolean, boolean, boolean, boolean, boolean];
   const giver = kin || others;
   if (kin && FUND.test(s) && !twice) return "fund";
@@ -79,14 +82,14 @@ export function talkOf(s: string): Talk | null {
 /** 답을 문장으로. 표는 한 줄을 한 문장으로 보고, 꾸밈과 각주를 뗀다. */
 export const sentences = (text: string): string[] =>
   text
-    .replace(/\[([^\]]*)\]\(\S*?\)/g, "$1")
+    .replace(/\[((?:\[[^\]]*\]|[^[\]])*)\]\(\S*?\)/g, "$1")
     .replace(/\*\*|`|\\/g, "")
     .replace(/[ \t]*(\[\d+(,\s*\d+)*\][ \t]*)+/g, " ")
     .replace(/\s*_[A-Za-z0-9_-]{12,}/g, "")
     .split(/\n+/)
     .map((l) => (l.includes("|") ? l.split("|").map((c) => c.trim()).filter(Boolean).join(", ") : l))
     .flatMap((l) => l.split(/(?<=[다요죠오][.!?]\)?)\s+/))
-    .map((l) => l.replace(/^[\s\-•*#>]+|^\s*\d+[.)]\s+/g, "").trim())
+    .map((l) => l.replace(/^[\s\-•*#>:]+|^\s*\d+[.)]\s+/g, "").trim())
     .filter((l) => l.length > 5);
 
 /** 겹칠 수 있으니 확인하거나 피하라고 한 문장인지 */

@@ -8,7 +8,7 @@ import { YearRoom } from "@/components/YearRoom";
 import { outIcs } from "@/lib/calendar";
 import { addDays } from "@/lib/dates";
 import { doseOf, dosesOf, isPack, packLine, packOf, packsSaid, readDose, type Dose, type DoseKind } from "@/lib/dose";
-import { birthCode, birthOf, boxesLine, buyPath, calendarPath, codeOf, giftLine, giftsOf, isRed, lastTime, leftOf, momOnYear, monthsOf, ORDER, packChoices, redOf, setupOf, soonerLine, START, usualLine, whoLine, yearLine, yearNote, yearOf, type Given, type Setup } from "@/lib/hongsam";
+import { birthCode, birthOf, boxesLine, buyPath, calendarPath, codeOf, giftLine, giftsOf, isRed, lastTime, leftOf, momOnYear, monthsOf, ORDER, packChoices, redOf, setupOf, soonerLine, START, usualGap, usualLine, whoLine, yearLine, yearNote, yearOf, type Given, type Setup } from "@/lib/hongsam";
 import { newPlan } from "@/lib/plan";
 import { HEALTH, PARENTS } from "@/lib/questions";
 import { aiLabel, toBook, type RawResults } from "@/lib/shape";
@@ -67,6 +67,7 @@ describe("다음에 드리는 날부터 1년", () => {
   test("첫 화면의 말은 언제 셋이 무엇을 사면 며칠 치인지 조건까지 적는다", () => {
     expect(usualLine(30).replaceAll("\u00a0", " ")).toBe("남매 셋이 명절과 생신, 어버이날마다 한 상자씩이면 1년에 360일 치입니다.");
     expect(usualLine(50)).toContain("600일\u00a0치");
+    expect([30, 50, 10].map(usualGap)).toEqual(["1년에서 5일 모자랍니다", "1년을 235일 넘깁니다", "1년에서 245일 모자랍니다"]);
   });
   test("다음 설이 1년이 차기 전에 오면, 몇 년의 설인지와 그때도 드리면 빈 날이 채워진다고 알린다", () => {
     expect(of().sooner).toEqual({ day: "seol", date: "2028-01-27" });
