@@ -28,7 +28,7 @@ export default async function Door() {
   const { week, questions, talk, gaps = [], waiting } = book;
   const rounds = roundsOf(book);
   const mom = questions.find((q) => q.slug === PARENTS);
-  const weeks = mom ? await weeksOf(mom, week) : [];
+  const weeks = mom ? await weeksOf(mom, week, book.left) : [];
   const rows = rounds.filter((r) => r.heard.length >= KNOWN);
   const rest = questions.filter((q) => !rows.some((r) => r.q === q.slug));
 

@@ -14,6 +14,7 @@ import { calendarPath, givenName, redOf, START } from "@/lib/hongsam";
 import { PARENTS } from "@/lib/questions";
 import { plain } from "@/lib/shape";
 import { answersOf, silent } from "@/lib/silence";
+import { leftLead, sumLeft } from "@/lib/left";
 import { boxOf, sample, sizesLine } from "@/lib/shake";
 import { ahead, gist, KNOWN, roundsOf } from "@/lib/story";
 import { ENOUGH, tally, tenth } from "@/lib/weeks";
@@ -33,9 +34,14 @@ export default async function Home() {
   const now = today();
   // 한도를 아끼려고 지난 주를 받기 전에 상자의 크기부터 정한다
   const dose = await sizesOf(book, now);
-  const weeks = mom ? await weeksOf(mom, week) : [];
+  const weeks = mom ? await weeksOf(mom, week, book.left) : [];
   const sum = tally(weeks);
   const often = weeks.length >= ENOUGH ? tenth(sum) : null;
+  // 홍삼을 말한 답과, 지난번 것이 남았는지까지 말한 답
+  const kept = sumLeft(weeks, ENOUGH);
+  const never = leftLead(kept);
+  // 달력이 세는 상자의 크기가 나온 답
+  const said = red?.dose.packs.find((p) => p.count === packOf(red.dose));
   const given = sample(dose, now);
   const box = boxOf(given, null, now);
   const sizes = sizesLine(dose, given, now);
@@ -57,7 +63,7 @@ export default async function Home() {
 
   return (
     <>
-      <Shake dose={dose} gift={red?.gift ?? "홍삼"} next={red && first ? (first.next[first.heard.find((h) => h.gift === red.gift)?.slug ?? ""] ?? null) : null} ahead={red && first ? ahead(first) : null} odds={weeks.length >= ENOUGH ? { hit: sum.hit, all: sum.all, since: weeks[0]!.week } : null} week={week} top={<Top />} now={now} />
+      <Shake dose={dose} gift={red?.gift ?? "홍삼"} next={red && first ? (first.next[first.heard.find((h) => h.gift === red.gift)?.slug ?? ""] ?? null) : null} ahead={red && first ? ahead(first) : null} never={red && kept && never ? { lead: never, since: kept.since } : null} odds={weeks.length >= ENOUGH ? { hit: sum.hit, all: sum.all, since: weeks[0]!.week } : null} week={week} top={<Top />} now={now} />
       <Again born={!!red} />
       <main className="page">
         <noscript><p><b>자바스크립트가 꺼져 있어 상자를 흔들 수 없습니다. 센 값은 아래에 글로도 적어 두었습니다.</b></p></noscript>
@@ -70,6 +76,18 @@ export default async function Home() {
         <section className="counted">
           <h2>AI 답으로 세어 본 것</h2>
           <ul>
+            {kept && never && (
+              <li>
+                <b>엄마 선물을 물은 답 {kept.read}편 가운데 {kept.red}편이 정관장이나 홍삼을 말했고, 지난번 것이 얼마나 남았는지 말한 답은 {kept.left}편</b>
+                <span>{ko(kept.weeks)} 주 동안 모인 답을 모두 읽고 셌습니다.{kept.asks > 0 && ` 이미 드시거나 쓰시는 제품부터 보라는 답은 ${kept.asks}편 있었습니다.`} <From slug={PARENTS} week={week} since={kept.since} /></span>
+                {kept.asks > 0 && (
+                  <details>
+                    <summary>그 {ko(kept.asks)} 편이 한 말 보기</summary>
+                    <ul>{kept.have.map((l) => <li key={l.week + l.ai + l.text}><q>{l.text}</q> <small>{l.ai}, {koreanDate(l.week)} 주</small></li>)}</ul>
+                  </details>
+                )}
+              </li>
+            )}
             {box.next && (
               <li>
                 <b>{counted}</b>
@@ -85,7 +103,7 @@ export default async function Home() {
             {red && (
               <li>
                 <Link href={calendarPath({ ...START, pack: packOf(red.dose) })}><b>셋이 네 번이면 홍삼이 며칠 치일까</b></Link>
-                <span>설, 생신, 어버이날, 추석을 음력까지 맞춰 1년 달력에 한 포씩 칠했습니다.</span>
+                <span>설, 생신, 어버이날, 추석을 음력까지 맞춰 1년 달력에 한 포씩 칠했습니다.{said && <> {said.ai} 답에 나온 {said.count}포 상자로 셌습니다. <From slug={said.slug} week={week} /></>}</span>
               </li>
             )}
             {often && (
@@ -105,12 +123,12 @@ export default async function Home() {
         {rows.length > 0 && (
           <section className="others">
             <h2>다른 선물도 겹칠까요?</h2>
-            <p>선물마다 AI가 맨 먼저 권한 이름입니다. 누르면 답마다 무엇을 권했는지 봅니다.</p>
-            <ul>{rows.map((r) => <li key={r.q}><Link href={`/q/${encodeURIComponent(r.q)}`}><b>{r.ask}</b> <span>{whole(gist(r).line)} <Going /></span></Link></li>)}</ul>
+            <p>{koreanDate(week)} 주에 AI가 맨 먼저 권한 이름입니다. 누르면 답마다 무엇을 권했는지, 오른쪽을 누르면 GenRank.com의 원래 답을 봅니다.</p>
+            <ul>{rows.map((r) => <li key={r.q}><Link href={`/q/${encodeURIComponent(r.q)}`}><b>{r.ask}</b> <span>{whole(gist(r).line)} <Going /></span></Link><From slug={r.q} week={week} of={r.ask} /></li>)}</ul>
             {rest.length > 0 && (
               <details>
                 <summary>개업, 집들이, 아이 선물까지 {rest.length}가지 더 보기</summary>
-                <ul>{rest.map((q) => <li key={q.slug}><Link href={`/q/${encodeURIComponent(q.slug)}`}><span>{topic(q.text)} <Going /></span></Link></li>)}</ul>
+                <ul>{rest.map((q) => <li key={q.slug}><Link href={`/q/${encodeURIComponent(q.slug)}`}><span>{topic(q.text)} <Going /></span></Link><From slug={q.slug} week={week} of={topic(q.text)} /></li>)}</ul>
               </details>
             )}
           </section>
