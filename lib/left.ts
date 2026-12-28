@@ -63,11 +63,9 @@ export function sumLeft(list: { week: string; left?: Left; said?: { ai: string; 
   };
 }
 
-/** 첫 화면의 제목과 두 줄. 열에 여덟이 안 되거나 남은 양을 말한 답이 있으면 이 말을 하지 않는다 */
-export const leftSay = (s: LeftSum | null): { title: string; lead: string } | null =>
-  s && s.left === 0 && s.red * 10 >= s.read * 8
-    ? { title: `AI\u00a0${s.read}번\u00a0중 ${s.red}번이\u00a0홍삼, 남았는지\u00a0보라는\u00a0답은\u00a00번`, lead: "엄마 선물을 물은 답입니다. 지난번 것이\n남았으면 안 사도 되니, 사기 전에 흔들어 보세요." }
-    : null;
+/** 첫 화면의 두 줄. 열에 여덟이 안 되거나 남은 양을 말한 답이 있으면 이 말을 하지 않는다. 폭 360에서 한 줄에 들어가는 길이다 */
+export const leftLead = (s: LeftSum | null): string | null =>
+  s && s.left === 0 && s.red * 10 >= s.read * 8 ? `AI 답 ${s.read}편 중 ${s.red}편이 홍삼, 남은 포 얘기는 0편\n남았으면 이번에는 안 사도 됩니다.` : null;
 
 /** 몸은 챙기고 집에 남은 것은 묻지 않았는지. 남은 양을 말한 답이 있거나, 약을 살피라는 답이 세 편이 안 되면 말하지 않는다 */
 export const careLine = (s: LeftSum | null): string | null =>

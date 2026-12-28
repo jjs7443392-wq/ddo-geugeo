@@ -1,6 +1,6 @@
 // 엄마 선물을 물은 답이 홍삼을 말하면서 지난번 것이 얼마나 남았는지도 말했는지 센다. 문장은 모두 시험용으로 지었다.
 import { describe, expect, test } from "vitest";
-import { careLine, leftSay, readLeft, stillLine, sumLeft, type Left } from "@/lib/left";
+import { careLine, leftLead, readLeft, stillLine, sumLeft, type Left } from "@/lib/left";
 import { closed } from "@/lib/shake";
 import { aiLabel, toBook, type RawResults } from "@/lib/shape";
 import { bulk, results, WEEK } from "./fixture.mjs";
@@ -33,7 +33,7 @@ describe("답 하나하나에서", () => {
 describe("여러 주를 더해서", () => {
   const one = (over: Partial<Left> = {}): Left => ({ read: 6, red: 6, left: [], have: [], ...over });
   const list = (...lefts: (Left | undefined)[]) => lefts.map((left, i) => ({ week: `2026-11-0${i + 1}`, left }));
-  const say = (...lefts: (Left | undefined)[]) => leftSay(sumLeft(list(...lefts), 4));
+  const say = (...lefts: (Left | undefined)[]) => leftLead(sumLeft(list(...lefts), 4));
 
   test("넉 주가 안 되거나 이 셈이 빠진 주가 있으면 더하지 않는다", () => {
     expect(sumLeft(list(one(), one(), one()), 4)).toBeNull();
@@ -45,8 +45,8 @@ describe("여러 주를 더해서", () => {
   });
   test("남은 양을 말한 답이 하나라도 있거나 홍삼이 열에 여덟이 안 되면 첫 화면은 앞에서 하던 말로 돌아간다", () => {
     const lead = say(one(), one(), one(), one({ red: 5 }));
-    expect(lead?.title.replace(/\u00a0/g, " ")).toBe("AI 24번 중 23번이 홍삼, 남았는지 보라는 답은 0번");
-    expect(closed("AI 여섯 곳이 모두 정관장부터 권합니다.", lead)).toEqual(lead);
+    expect(lead).toBe("AI 답 24편 중 23편이 홍삼, 남은 포 얘기는 0편\n남았으면 이번에는 안 사도 됩니다.");
+    expect(closed("AI 여섯 곳이 모두 정관장부터 권합니다.", lead).lead).toBe(lead);
     expect(say(one(), one(), one(), one({ left: [{ ai: "Claude", text: "남았는지 보세요." }] }))).toBeNull();
     expect(say(one(), one({ red: 2 }), one(), one({ red: 1 }))).toBeNull();
     expect(closed("AI 여섯 곳이 모두 정관장부터 권합니다.", null).lead).toContain("정관장부터 권합니다.");
