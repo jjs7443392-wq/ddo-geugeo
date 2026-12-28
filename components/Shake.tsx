@@ -41,8 +41,8 @@ type Props = {
   next: Next | null;
   /** "AI 여섯 곳이 모두 정관장부터 권합니다." 겹치지 않은 주에는 없음 */
   ahead: string | null;
-  /** "AI는 66번 중 65번 정관장이나 홍삼을 말했지만 몇 포 남았는지 보라고는 안 했습니다." 그렇게 말할 수 없는 주에는 없음. since: 센 첫 주 */
-  never: { lead: string; since: string } | null;
+  /** "AI 64번 중 63번이 홍삼, 남았는지 보라는 답은 0번" 그렇게 말할 수 없는 주에는 없음. since: 센 첫 주 */
+  never: { title: string; lead: string; since: string } | null;
   /** 형제 셋이 저마다 다른 AI에게 물었을 때를 모두 짝지은 수와, 둘 이상이 같은 브랜드를 들은 수. since: 센 첫 주 */
   odds: { hit: number; all: number; since: string } | null;
   week: string;
@@ -262,7 +262,7 @@ export function Shake({ dose, gift, next, ahead, never, odds, week, top, now: bu
   const how = step === "each" || step === "one" || step === "rest" ? step : null;
   const say: Say =
     step === "closed"
-      ? whose === "sample" && !cut ? closed(ahead, never?.lead) : { title: "엄마 댁 홍삼, 사기\u00a0전에 흔들어\u00a0보세요", lead: `${cut ? CUT : LEAD[whose]} 단추를 누르고 휴대폰을 흔들면 남은 만큼 소리가 납니다.` }
+      ? whose === "sample" && !cut ? closed(ahead, never) : { title: "엄마 댁 홍삼, 사기\u00a0전에 흔들어\u00a0보세요", lead: `${cut ? CUT : LEAD[whose]} 단추를 누르고 휴대폰을 흔들면 남은 만큼 소리가 납니다.` }
       : step === "one" && mine ? { title: `${josa(mine.who, "이", "가")} ${josa(gift, "을", "를")} 찜했습니다`, lead: mine.sent === "sent" || mine.sent === "copied" ? "식구가 그 주소를 열면 같은 목록이 나옵니다.\n남은 사람은 다른 선물을 고르면 됩니다." : "단톡방에 보내면 식구도 같은 목록을 봅니다.\n그래야 형제가 또 사지 않습니다." }
       : step === "open" ? shaken(box, given, now) : step === "day" ? arrived(box, given) : poured(box, given, how!, kids);
   const seen = step === "closed" || step === "open" ? box.left : step === "day" ? box.next!.left : after(box, given, how!, kids).total;

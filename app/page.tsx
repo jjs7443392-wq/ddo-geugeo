@@ -14,7 +14,7 @@ import { calendarPath, givenName, ORDER, redOf, START, usualGap } from "@/lib/ho
 import { PARENTS } from "@/lib/questions";
 import { plain } from "@/lib/shape";
 import { answersOf, silent } from "@/lib/silence";
-import { careLine, leftLead, stillLine, sumLeft } from "@/lib/left";
+import { careLine, leftSay, stillLine, sumLeft } from "@/lib/left";
 import { boxOf, sample, sizesApart, sizesLine } from "@/lib/shake";
 import { ahead, gist, KNOWN, roundsOf } from "@/lib/story";
 import { ENOUGH, tally, tenth } from "@/lib/weeks";
@@ -39,7 +39,7 @@ export default async function Home() {
   const often = weeks.length >= ENOUGH ? tenth(sum) : null;
   // 홍삼을 말한 답과, 지난번 것이 남았는지까지 말한 답
   const kept = sumLeft(weeks, ENOUGH);
-  const never = leftLead(kept);
+  const never = leftSay(kept);
   const still = stillLine(kept);
   const care = careLine(kept);
   const firstOf = (w: string, ai: string) => weeks.find((x) => x.week === w)?.said.find((s) => s.ai === ai)?.gift;
@@ -66,7 +66,7 @@ export default async function Home() {
 
   return (
     <>
-      <Shake dose={dose} gift={red?.gift ?? "홍삼"} next={red && first ? (first.next[first.heard.find((h) => h.gift === red.gift)?.slug ?? ""] ?? null) : null} ahead={red && first ? ahead(first) : null} never={red && kept && never ? { lead: never, since: kept.since } : null} odds={weeks.length >= ENOUGH ? { hit: sum.hit, all: sum.all, since: weeks[0]!.week } : null} week={week} top={<Top />} now={now} />
+      <Shake dose={dose} gift={red?.gift ?? "홍삼"} next={red && first ? (first.next[first.heard.find((h) => h.gift === red.gift)?.slug ?? ""] ?? null) : null} ahead={red && first ? ahead(first) : null} never={red && kept && never ? { ...never, since: kept.since } : null} odds={weeks.length >= ENOUGH ? { hit: sum.hit, all: sum.all, since: weeks[0]!.week } : null} week={week} top={<Top />} now={now} />
       <Again born={!!red} left={box.left} />
       <main className="page">
         <noscript><p><b>자바스크립트가 꺼져 있어 상자를 흔들 수 없습니다. 센 값은 아래에 글로도 적어 두었습니다.</b></p></noscript>
