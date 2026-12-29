@@ -272,7 +272,7 @@ export function Shake({ dose, gift, next, ahead, never, odds, week, top, now: bu
   const how = step === "each" || step === "one" || step === "rest" ? step : null;
   const say: Say =
     step === "closed"
-      ? whose === "sample" && !cut ? closed(ahead, never?.lead) : { title: "엄마 댁 홍삼, 사기\u00a0전에 흔들어\u00a0보세요", lead: whose === "ours" && since ? `우리 집 상자입니다. ${since}` : `${cut ? CUT : LEAD[whose]} 단추를 누르고 휴대폰을 흔들면 남은 만큼 소리가 납니다.` }
+      ? whose === "sample" && !cut ? closed(ahead, never?.lead) : { title: `${whose === "ours" ? "우리 집" : "엄마 댁"} 홍삼, 사기\u00a0전에 흔들어\u00a0보세요`, lead: whose === "ours" && since ? `우리 집 상자입니다. ${since}` : `${cut ? CUT : LEAD[whose]} 단추를 누르고 휴대폰을 흔들면 남은 만큼 소리가 납니다.` }
       : step === "one" && mine ? { title: `${josa(mine.who, "이", "가")} ${josa(gift, "을", "를")} 찜했습니다`, lead: mine.sent === "sent" || mine.sent === "copied" ? "식구가 그 주소를 열면 같은 목록이 나옵니다.\n남은 사람은 다른 선물을 고르면 됩니다." : "단톡방에 보내면 식구도 같은 목록을 봅니다.\n그래야 형제가 또 사지 않습니다." }
       : step === "open" ? shaken(box, given, now) : step === "day" ? arrived(box, given) : poured(box, given, how!, kids);
   const seen = step === "closed" || step === "open" ? box.left : step === "day" ? box.next!.left : after(box, given, how!, kids).total;
