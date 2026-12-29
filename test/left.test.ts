@@ -45,7 +45,7 @@ describe("여러 주를 더해서", () => {
   });
   test("남은 양을 말한 답이 하나라도 있거나 홍삼이 열에 여덟이 안 되면 첫 화면은 앞에서 하던 말로 돌아간다", () => {
     const lead = say(one(), one(), one(), one({ red: 5 }));
-    expect(lead).toBe("AI 답 24편 중 23편이 홍삼, 남은 포 얘기는 0편\n남았으면 이번에는 안 사도 됩니다.");
+    expect(lead).toBe("AI 답 24편 중 23편이 홍삼, 남은\u00a0포\u00a0얘기는\u00a00편\n남았으면 이번에는 안 사도 됩니다.");
     expect(closed("AI 여섯 곳이 모두 정관장부터 권합니다.", lead).lead).toBe(lead);
     expect(say(one(), one(), one(), one({ left: [{ ai: "Claude", text: "남았는지 보세요." }] }))).toBeNull();
     expect(say(one(), one({ red: 2 }), one(), one({ red: 1 }))).toBeNull();
