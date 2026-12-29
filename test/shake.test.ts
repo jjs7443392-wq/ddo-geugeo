@@ -5,7 +5,7 @@ import Home from "@/app/page";
 import type { Dose } from "@/lib/dose";
 import type { Given } from "@/lib/hongsam";
 import { HEALTH } from "@/lib/questions";
-import { after, arrived, boxFrom, boxNote, boxOf, closed, codeOfBox, howLine, isGuess, latest, nextOf, poured, sample, shaken, sizeLine, sizesApart, sizesLine, sizesSaid } from "@/lib/shake";
+import { after, arrived, boxFrom, boxNote, boxOf, closed, codeOfBox, howLine, isGuess, latest, nextOf, poured, sample, shaken, sinceLine, sizeLine, sizesApart, sizesLine, sizesSaid } from "@/lib/shake";
 import { toBook } from "@/lib/shape";
 import { add, eat, MOST, pileOf, pullOf, sizeFor, step, type Pile, type Tray } from "@/lib/sticks";
 import { bulk, WEEK } from "./fixture.mjs";
@@ -81,6 +81,23 @@ describe("흔들고 나서 하는 말", () => {
   test("상자의 크기를 말한 AI를 적고, 답에 없으면 적지 않는다", () => {
     expect(sizeLine(said([50, "ChatGPT"], [30, "Claude"]))).toBe("30포 상자는 Claude, 50포 상자는 ChatGPT 답에 나온 크기입니다.");
     expect(sizeLine(null)).toBeNull();
+  });
+});
+
+describe("우리 집 상자를 다시 열었을 때", () => {
+  const g = chuseok();
+  const seen = (over = {}) => ({ box: codeOfBox(g), date: "2026-12-22", left: 62, ...over });
+  test("지난번에 연 날보다 줄어든 포 수를 말한다", () => {
+    expect(sinceLine(seen(), g, boxOf(g, null, NOW).left, NOW)).toBe("12월 22일에 열었을 때보다 3포 줄었습니다.");
+  });
+  test("그사이 다 드셨으면 그렇게 말한다", () => {
+    expect(sinceLine(seen({ left: 2 }), g, 0, NOW)).toBe("12월 22일에 열었을 때 남아 있던 2포를 그사이 다 드셨습니다.");
+  });
+  test("같은 날 다시 열었거나, 상자를 고쳤거나, 처음이면 말하지 않는다", () => {
+    expect(sinceLine(seen({ date: NOW }), g, 56, NOW)).toBeNull();
+    expect(sinceLine(seen({ box: codeOfBox(chuseok({ boxes: 2 })) }), g, 56, NOW)).toBeNull();
+    expect(sinceLine(seen({ left: 56 }), g, 56, NOW)).toBeNull();
+    expect(sinceLine(null, g, 56, NOW)).toBeNull();
   });
 });
 

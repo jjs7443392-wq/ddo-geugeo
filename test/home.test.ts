@@ -197,7 +197,7 @@ describe("비었거나 늦거나 못 받았을 때", () => {
   });
   test("다 받은 주의 장롱 화면: AI가 맨 먼저 권한 이름과 잰 주, 문을 닫아 보는 단추가 나오고 0편은 아래 근거에만 있다", async () => {
     const got = await home();
-    expect(got).toMatch(/AI 여섯 곳이 모두 홍삼나라부터 권합니다.*GenRank\.com 12월 20일 주 장롱 문 닫아 보기 (홍삼나라 ){6}문 좀 닫아 줄래\?/);
+    expect(got).toMatch(/AI 여섯 곳이 모두 홍삼나라부터 권합니다.*GenRank\.com ‘부모님 선물’ 질문, 12월 20일 주 장롱 문 닫아 보기 (홍삼나라 ){6}문 좀 닫아 줄래\?/);
     expect(got.indexOf("0편")).toBeGreaterThan(got.indexOf("엄마 선물은 이렇게 겹칩니다"));
     expect(got).not.toContain("형제끼리 겹칠 걱정");
     expect(got).not.toContain("아직 받지 못");

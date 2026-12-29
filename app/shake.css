@@ -31,6 +31,10 @@
 .lid { height: calc(var(--h) * .15); bottom: calc(7cqh + var(--h) * .93); width: calc(var(--h) * 1.58); margin-left: calc(var(--h) * -.79); isolation: isolate; border-radius: .6rem; background: #b41a16; transform: translate(-34%, -190%) rotate(-24deg); opacity: 0; transition: transform .42s cubic-bezier(.5, 0, .8, 1), opacity .15s; }
 .lid[data-on] { opacity: 1; transform: translateY(var(--lift, 0)); }
 .lid[data-tilt] { transform: translateY(var(--lift)) rotate(5deg); }
+/* 아직 안 흔든 상자는 몇 초에 한 번 뚜껑이 달그락거려 안에 든 것이 있다고 알린다. 누르면 멈춘다 */
+.shake[data-step=closed]:not([data-busy]) .lid[data-on] { animation: clack 4.2s 1.6s infinite; }
+@keyframes clack { 0%, 86%, 100% { transform: none; } 89% { transform: translateY(-9%) rotate(-1.6deg); } 92% { transform: translateY(0) rotate(.9deg); } 95% { transform: translateY(-5%) rotate(-.7deg); } 98% { transform: rotate(.3deg); } }
+@media (prefers-reduced-motion: reduce) { .shake .lid[data-on] { animation: none; } }
 .peek { position: absolute; left: calc(50% - var(--h) * .02); bottom: calc(7cqh + var(--h) * .52); width: calc(var(--h) * .66); transition: translate .35s cubic-bezier(.3, 1.5, .6, 1); }
 .shake[data-full] .peek { translate: 0 -24%; }
 .word { position: absolute; z-index: 5; right: calc(50% + var(--h) * .06); bottom: min(100cqh - 3rem, 7cqh + var(--h) * 1.14); max-width: calc(50cqw - var(--h) * .06 - .6rem); padding: .55rem .9rem .45rem; border-radius: 1.1rem; background: #fffdf3; font: 700 clamp(1.1rem, 5.6cqw, 1.7rem)/1.3 var(--display); letter-spacing: -.03em; animation: pop .22s ease-out; pointer-events: none; }

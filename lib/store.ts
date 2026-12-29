@@ -10,6 +10,7 @@ const MINE = "ddo:mine";
 const SENT = "ddo:sent";
 const YEAR = "ddo:year";
 const LEFT = "ddo:left";
+const SEEN = "ddo:seen";
 
 const get = (key: string) => {
   const here = held.get(key);
@@ -119,3 +120,15 @@ export function savedLeft(): Given | null {
   }
 }
 export const saveLeft = (g: Given | null) => set(LEFT, JSON.stringify(g));
+
+/** 우리 집 상자를 지난번에 연 날과 그날 남은 포. box: 어느 상자였는지. 상자를 고치면 견주지 않는다 */
+export type Seen = { box: string; date: string; left: number };
+export function savedSeen(): Seen | null {
+  try {
+    const s = JSON.parse(get(SEEN) ?? "null") as Seen | null;
+    return s && typeof s.box === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s.date) && Number.isInteger(s.left) && s.left >= 0 ? s : null;
+  } catch {
+    return null;
+  }
+}
+export const saveSeen = (s: Seen) => set(SEEN, JSON.stringify(s));

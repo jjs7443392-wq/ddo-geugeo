@@ -153,3 +153,9 @@ export function boxNote(b: Box, g: Given, guess = false): string {
   const left = b.left === 0 ? "엄마 댁 홍삼은 벌써 다 드셨을 거래요." : n && n.left > 0 ? `엄마 댁 홍삼, 오늘 ${b.left}포 남았고 ${n.name} 아침에도 ${n.left}포가 남는대요.` : `엄마 댁 홍삼, 오늘 ${b.left}포 남았고 ${koreanDate(b.last)}에 다 드신대요.`;
   return `${left}\n사기 전에 흔들어 보세요. ${givenName(g)}에 드린 걸로 셌어요.`;
 }
+
+/** 우리 집 상자를 다시 열었을 때: 지난번에 연 날보다 몇 포 줄었는지. 같은 날 다시 열었거나, 상자를 고쳤거나, 줄지 않았으면 없음 */
+export function sinceLine(seen: { box: string; date: string; left: number } | null, g: Given, left: number, now: string): string | null {
+  if (!seen || seen.box !== codeOfBox(g) || seen.date >= now || seen.left <= left) return null;
+  return left === 0 ? `${koreanDate(seen.date)}에 열었을 때 남아 있던 ${seen.left}포를 그사이 다 드셨습니다.` : `${koreanDate(seen.date)}에 열었을 때보다 ${seen.left - left}포 줄었습니다.`;
+}

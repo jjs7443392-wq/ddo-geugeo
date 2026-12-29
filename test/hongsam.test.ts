@@ -283,8 +283,8 @@ describe("달력을 거는 주와 걸지 않는 주", () => {
   };
   test("정관장부터 권한 주: 한 문장 뒤에 바로 단추가 있고, 이야기 아래 첫 칸이 달력이다", async () => {
     const { got } = await home(redWeek());
-    expect(got).toMatch(/찜하기 AI 여섯 곳이 모두 정관장부터 권합니다\. GenRank\.com 12월 20일 주 장롱 문 닫아 보기 남매 셋이 명절과 생신, 어버이날마다 한 상자씩이면 1년에 360일 치입니다\. 달력으로 보기 (정관장 ){6}문 좀 닫아 줄래\?/);
-    expect(got).toMatch(/물은 답 6편이 모두 정관장이나 홍삼을 말했지만, 한 상자가 며칠 치인지 적은 답은 없었습니다.*GenRank\.com 12월 20일 주/);
+    expect(got).toMatch(/찜하기 AI 여섯 곳이 모두 정관장부터 권합니다\. GenRank\.com ‘부모님 선물’ 질문, 12월 20일 주 장롱 문 닫아 보기 남매 셋이 명절과 생신, 어버이날마다 한 상자씩이면 1년에 360일 치입니다\. 달력으로 보기 (정관장 ){6}문 좀 닫아 줄래\?/);
+    expect(got).toMatch(/물은 답 6편이 모두 정관장이나 홍삼을 말했지만, 한 상자가 며칠 치인지 적은 답은 없었습니다.*GenRank\.com .*12월 20일 주/);
     expect(got.indexOf("홍삼 한 상자씩이면")).toBeLessThan(got.indexOf("엄마 선물은 이렇게 겹칩니다"));
     expect(got).toContain("실제로 드신 날은 아닙니다");
     expect(got).toContain("드시는 약이 있으면 먼저 확인하세요");

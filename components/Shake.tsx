@@ -11,8 +11,8 @@ import { DAY_NAME, lastTime, leftOf, ORDER, type Birth, type Given } from "@/lib
 import { pack, type Plan } from "@/lib/plan";
 import { PARENTS } from "@/lib/questions";
 import { send, SENT_SAY, sendText, type Sent } from "@/lib/send";
-import { after, arrived, boxFrom, boxNote, boxOf, closed, codeOfBox, howLine, isGuess, poured, sample, shaken, sizeLine, sizesSaid, type Buy } from "@/lib/shake";
-import { savedBirth, savedLeft, saveLeft, saveMyName, savePlan } from "@/lib/store";
+import { after, arrived, boxFrom, boxNote, boxOf, closed, codeOfBox, howLine, isGuess, poured, sample, shaken, sinceLine, sizeLine, sizesSaid, type Buy } from "@/lib/shake";
+import { savedBirth, savedLeft, savedSeen, saveLeft, saveMyName, savePlan, saveSeen } from "@/lib/store";
 import { COUNT, MOM, WHO } from "@/lib/story";
 import { aheadOf, josa, ko, koreanDate, wantPath, whole, type Next } from "@/lib/words";
 import { From } from "./From";
@@ -76,6 +76,8 @@ export function Shake({ dose, gift, next, ahead, never, odds, week, top, now: bu
   const [cut, setCut] = useState(false);
   /** 아이폰이 물었을 때 움직임을 쓰지 말라고 했는지 */
   const [barred, setBarred] = useState(false);
+  /** 우리 집 상자를 다시 열었을 때, 지난번보다 몇 포 줄었는지 */
+  const [since, setSince] = useState<string | null>(null);
   const play = useRef<Play | null>(null);
   const [canvas, tray, mover] = [useRef<HTMLCanvasElement>(null), useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null)];
   const from = useRef<{ x: number; y: number } | null>(null);
@@ -99,6 +101,12 @@ export function Shake({ dose, gift, next, ahead, never, odds, week, top, now: bu
     const p = new Play({ canvas: canvas.current!, tray: tray.current!, mover: mover.current! }, window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     const { left, all } = leftOf(g, day);
     p.fill(left, all);
+    // 우리 집 상자를 열 때마다 그날 남은 포를 적어 두고, 다음에 열면 그사이 줄어든 만큼을 먼저 말한다
+    const ours = !sent && was ? was : null;
+    // 같은 날 화면이 다시 채워져도 처음 읽은 말은 남긴다
+    const line = ours && sinceLine(savedSeen(), ours, left, day);
+    setSince((was) => line || (ours ? was : null));
+    if (ours) saveSeen({ box: codeOfBox(ours), date: day, left });
     p.onShaken = () => {
       setHand(p.sensing && !p.calm);
       setMute(p.hush);
@@ -234,6 +242,8 @@ export function Shake({ dose, gift, next, ahead, never, odds, week, top, now: bu
     // 받은 상자를 보다가 고치면, 전에 적어 둔 우리 집 상자에서 그 칸만 바꾼다. 식구의 것으로 덮지 않는다
     const g = { ...((whose === "sent" || whose === "shown") && savedLeft() || given), ...next };
     saveLeft(g);
+    saveSeen({ box: codeOfBox(g), date: now, left: leftOf(g, now).left });
+    setSince(null);
     setWhose("ours");
     forget();
     reset(g);
@@ -262,7 +272,7 @@ export function Shake({ dose, gift, next, ahead, never, odds, week, top, now: bu
   const how = step === "each" || step === "one" || step === "rest" ? step : null;
   const say: Say =
     step === "closed"
-      ? whose === "sample" && !cut ? closed(ahead, never?.lead) : { title: "엄마 댁 홍삼, 사기\u00a0전에 흔들어\u00a0보세요", lead: `${cut ? CUT : LEAD[whose]} 단추를 누르고 휴대폰을 흔들면 남은 만큼 소리가 납니다.` }
+      ? whose === "sample" && !cut ? closed(ahead, never?.lead) : { title: "엄마 댁 홍삼, 사기\u00a0전에 흔들어\u00a0보세요", lead: whose === "ours" && since ? `우리 집 상자입니다. ${since}` : `${cut ? CUT : LEAD[whose]} 단추를 누르고 휴대폰을 흔들면 남은 만큼 소리가 납니다.` }
       : step === "one" && mine ? { title: `${josa(mine.who, "이", "가")} ${josa(gift, "을", "를")} 찜했습니다`, lead: mine.sent === "sent" || mine.sent === "copied" ? "식구가 그 주소를 열면 같은 목록이 나옵니다.\n남은 사람은 다른 선물을 고르면 됩니다." : "단톡방에 보내면 식구도 같은 목록을 봅니다.\n그래야 형제가 또 사지 않습니다." }
       : step === "open" ? shaken(box, given, now) : step === "day" ? arrived(box, given) : poured(box, given, how!, kids);
   const seen = step === "closed" || step === "open" ? box.left : step === "day" ? box.next!.left : after(box, given, how!, kids).total;
@@ -359,7 +369,7 @@ export function Shake({ dose, gift, next, ahead, never, odds, week, top, now: bu
       <p className="fine src-line">
         <span role="status">{note}</span>
         {note ? null
-          : step === "closed" ? <>드린 날부터 하루 한 포씩 뺀 만큼 소리가 납니다. 소리를 켜 두세요. {whose === "sample" && (never ?? ahead) && <From slug={PARENTS} week={week} since={never?.since} />}</>
+          : step === "closed" ? <>하루 한 포씩 뺀 만큼 소리가 납니다. 소리를 켜 두세요. {whose === "sample" && (never ?? ahead) && <From slug={PARENTS} week={week} since={never?.since} />}</>
           : mute === "tap" ? "상자를 한 번 누르고 다시 흔들면 소리도 납니다."
           : mute === "late" ? "소리를 아직 받지 못했습니다. 조금 뒤에 다시 흔들어 보세요."
           : step === "open" ? <>{read ? <>{josa(read.ai, "은", "는")} 이렇게 답했습니다. “{read.text}” <From slug={read.slug} week={read.week ?? week} /></> : sizeLine(dose) ? <Sizes dose={dose} week={week} /> : given.pack === MAKER_PACK ? "답에 상자 크기가 없는 주라 제조사 상품의 30포로 셌습니다." : howLine(given)}{hand ? " 휴대폰을 기울이면 한쪽으로 쏠립니다." : barred && " 휴대폰의 움직임을 쓰지 못하니 상자를 손가락으로 잡고 흔들어 보세요."}</>
