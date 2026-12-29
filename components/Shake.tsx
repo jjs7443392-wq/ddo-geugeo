@@ -369,7 +369,7 @@ export function Shake({ dose, gift, next, ahead, never, odds, week, top, now: bu
       <p className="fine src-line">
         <span role="status">{note}</span>
         {note ? null
-          : step === "closed" ? <>드린 날부터 하루 한 포씩 뺀 만큼 소리가 납니다. 소리를 켜 두세요. {whose === "sample" && (never ?? ahead) && <From slug={PARENTS} week={week} since={never?.since} />}</>
+          : step === "closed" ? <>하루 한 포씩 뺀 만큼 소리가 납니다. 소리를 켜 두세요. {whose === "sample" && (never ?? ahead) && <From slug={PARENTS} week={week} since={never?.since} />}</>
           : mute === "tap" ? "상자를 한 번 누르고 다시 흔들면 소리도 납니다."
           : mute === "late" ? "소리를 아직 받지 못했습니다. 조금 뒤에 다시 흔들어 보세요."
           : step === "open" ? <>{read ? <>{josa(read.ai, "은", "는")} 이렇게 답했습니다. “{read.text}” <From slug={read.slug} week={read.week ?? week} /></> : sizeLine(dose) ? <Sizes dose={dose} week={week} /> : given.pack === MAKER_PACK ? "답에 상자 크기가 없는 주라 제조사 상품의 30포로 셌습니다." : howLine(given)}{hand ? " 휴대폰을 기울이면 한쪽으로 쏠립니다." : barred && " 휴대폰의 움직임을 쓰지 못하니 상자를 손가락으로 잡고 흔들어 보세요."}</>
