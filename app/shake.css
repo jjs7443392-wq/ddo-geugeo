@@ -8,7 +8,7 @@
 .shake { position: relative; overflow: hidden; overflow: clip; isolation: isolate; background: var(--wall); }
 .shake > .top, .speak, .ground { padding-inline: var(--side); }
 /* 제목은 어느 폭에서나 두 줄까지. 누를 때마다 글의 길이가 달라져도 상자가 움직이지 않게 두 줄과 두 줄만큼 자리를 잡아 둔다 */
-.speak { --big: clamp(1.45rem, 7.4vw, 3.1rem); position: relative; z-index: 5; display: grid; gap: .45rem; align-content: end; min-height: calc(var(--big) * 2.48 + 3.7rem); pointer-events: none; }
+.speak { --big: clamp(1.45rem, 7.4vw, 3.1rem); position: relative; z-index: 5; display: grid; gap: .45rem; align-content: end; min-height: calc(var(--big) * 2.48 + 3.7rem); }
 .speak h1 { font-size: var(--big); scroll-margin-top: .9rem; }
 .speak p { max-width: 30rem; line-height: 1.5; white-space: pre-line; }
 .table { position: relative; height: clamp(16.5rem, 100vh - 21.5rem, 30rem); height: clamp(16.5rem, 100svh - 21.5rem, 30rem); margin-inline: auto; max-width: 34rem; container-type: size; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
@@ -62,15 +62,27 @@
 .who button:active { transform: translateY(.14rem); }
 .src-line { min-height: 3em; max-width: 34rem; color: var(--lacquer); }
 .src-line .from { color: inherit; white-space: normal; }
-.src-line .from::after { inset: -1rem -.4rem -.4rem; }
+.src-line .from, .counted li .from, .speak .from { display: inline-flex; align-items: center; min-height: 2.75rem; white-space: normal; }
+.shake .src-line .from::after, .counted li .from::after { content: none; }
+.speak .from { justify-self: start; line-height: 1.35; }
+.size-source, .feedback { display: block; }
+.repeat { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: .6rem; }
+.repeat .link { padding-inline: 0; }
+.help { color: var(--lacquer); }
+.ours { container-type: inline-size; grid-template-columns: minmax(0, 1fr); }
+@container (max-width: 21rem) {
+  .ours .line { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ours .line:has(button:nth-of-type(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ours .line > span { grid-column: 1 / -1; }
+  .ours .line button { white-space: normal; }
+  .own-day { flex-wrap: wrap; }
+}
 .more { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; gap: 0 1rem; }
 .more .link { min-width: 2.75rem; padding-inline: 0; }
 .ours { display: grid; justify-items: start; gap: .6rem; padding: .9rem 1rem; margin: .3rem -.4rem; border-radius: .6rem; background: var(--paper); }
 .counted li { display: grid; grid-template-columns: minmax(0, 1fr); gap: .1rem; padding: .8rem 0; }
 .counted a { position: relative; }
 .counted li > a::after { content: ""; position: absolute; inset: -.5rem 0; }
-.counted .from { display: inline-block; white-space: normal; }
-.counted .from::after { content: ""; position: absolute; inset: -.95rem -.4rem -.8rem; }
 .counted b { font: 700 1.125rem/1.45 var(--display); letter-spacing: -.03em; }
 .counted span { color: var(--soft); max-width: 40rem; }
 .counted .records { display: flex; flex-wrap: wrap; gap: 1.2rem 1.2rem; padding-top: 1.15rem; }
@@ -80,16 +92,24 @@
 .others b { font: 700 1.125rem/1.45 var(--display); letter-spacing: -.03em; }
 .others a:hover b, .others a:hover span { text-decoration: underline; text-underline-offset: .2em; }
 .others li b + span { color: var(--soft); }
-/* 이름마다 그 답이 있는 GenRank.com 질문을 오른쪽에 둔다 */
-.others li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 1rem; }
-.others li a.from { min-height: 2.75rem; padding: 0; align-items: center; text-decoration: underline; text-underline-offset: .22em; }
+/* 좁은 화면에서는 결과 바로 다음 줄에 질문과 주를 적는다. */
+.others li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 0 1rem; }
+.others li a.from { white-space: normal; min-height: 2.75rem; padding: 0; align-items: center; text-decoration: underline; text-underline-offset: .22em; }
+@media (max-width: 42rem) {
+  .others li { grid-template-columns: minmax(0, 1fr); }
+  .others li a:first-child { padding-bottom: 0; }
+  .others li a.from { padding-bottom: .45rem; }
+}
 .counted details { margin-top: .75rem; }
 .counted details li { padding: .45rem 0; }
 .counted q { quotes: none; }
 .counted small { display: block; font-size: .9375rem; color: var(--soft); }
 
+@container (max-width: 17rem) {
+  .ours .line:has(button:nth-of-type(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 /* 좁으면 드린 날과 다 드시는 날이 세 줄이 되기도 한다 */
-@media (max-width: 21.99rem) { .speak { min-height: calc(var(--big) * 2.48 + 5.3rem); } .ours { padding-inline: .7rem; } .ours .line { grid-template-columns: 4.3rem; gap: .3rem; } .ours .line button { padding-inline: 0; letter-spacing: -.04em; white-space: nowrap; } .sizes { left: 1.25rem; } .sizes span { display: none; } }
+@media (max-width: 21.99rem) { .speak { min-height: calc(var(--big) * 2.48 + 5.3rem); } .ours { padding-inline: .7rem; } .ours .line { gap: .3rem; } .ours .line button { padding-inline: 0; letter-spacing: -.04em; } .sizes { left: 1.25rem; } .sizes span { display: none; } }
 /* cqw와 cqh를 모르는 2022년 전 브라우저: 가장 작은 화면에 맞춘 크기로 둔다 */
 @supports not (width: 1cqw) {
   .table > * { --h: 10.5rem; }
@@ -112,3 +132,38 @@
   .table::before { left: 0; width: 300vw; bottom: -90rem; height: calc(26cqh + 90rem); }
   .ground { min-height: calc(var(--t) * .26); background: none; padding-top: 1.4rem; }
 }
+
+/* 글을 키워도 상자와 단추가 함께 보이도록 그림의 최소 높이는 글자와 따로 둔다. */
+@media (max-width: 57.99rem) {
+  .shake { --side: 20px; }
+  /* 출처 링크의 자리(3.2rem)는 링크가 없는 화면에서도 비워 둔다. 그래야 열 때 상자가 움직이지 않는다 */
+  .table { height: clamp(210px, 100svh - 24.7rem, 450px); }
+  .speak { --big: clamp(1.25rem, 7.4vw, 2.2rem); align-content: start; min-height: calc(var(--big) * 2.48 + 6.9rem); }
+  .face { padding: 6cqh .5rem 1cqh; }
+  .face b { font-size: min(9cqw, 12cqh, 2.4rem); }
+  .face span { font-size: min(1.0625rem, 6.2cqh); text-align: center; line-height: 1.35; }
+  .speak .from { text-wrap: balance; }
+  .ground .sub { padding-inline: .7rem; }
+  .ground .main { text-wrap: balance; }
+  .shake[data-step=open] .table:has(.sizes) { min-height: 17rem; }
+  .sizes { left: 4%; max-width: 92%; overflow-x: auto; }
+  .sizes button { flex-shrink: 0; }
+}
+@media (orientation: landscape) and (min-width: 600px) and (max-height: 540px) {
+  .shake { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 1rem; padding-inline: max(20px, env(safe-area-inset-left), env(safe-area-inset-right)); }
+  .shake > .top { grid-column: 1 / -1; padding: 0; min-height: 2.75rem; }
+  .speak { --big: 1.5rem; height: auto; min-height: 0; padding: 0; gap: .25rem; }
+  .ground { background: transparent; padding: .4rem 0 1rem; min-width: 0; }
+  .shake .table { grid-area: 2 / 2 / 4 / 3; width: 100%; height: clamp(235px, 100svh - 4rem, 400px); }
+  .table::before { left: 0; width: 200vw; bottom: -90rem; height: calc(12cqh + 90rem); }
+  .face b { font-size: min(1.6rem, 10cqh); }
+  .face span { font-size: min(1rem, 6.5cqh); }
+}
+@media (max-height: 620px) and (orientation: portrait) {
+  .shake > .top { min-height: 2.75rem; }
+  .speak { --big: 1.45rem; min-height: 11.2rem; gap: .2rem; }
+  .speak p { line-height: 1.35; }
+  .table { height: 202px; }
+  .shake[data-step=open] .table:has(.sizes) { min-height: 240px; }
+}
+

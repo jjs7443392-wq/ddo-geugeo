@@ -14,7 +14,7 @@ const PAINT = [["#ee6a5c", "#c4231f", "#8f1310", "#f6d48a"], ["#f8d58c", "#e8b04
 const APPLE = () => CSS.supports("-webkit-touch-callout", "none");
 
 type Parts = { canvas: HTMLCanvasElement; /** 상자 그림 */ tray: HTMLElement; /** 손이나 단추로 흔들면 함께 움직이는 것 */ mover: HTMLElement };
-export type Hush = "" | "tap" | "late";
+export type Hush = "" | "tap" | "late" | "off";
 type Job = { kind: "eat" | "add"; many: number; every: number; wait: number; at: number; tell?: (done: number) => void; done?: () => void };
 
 /** 상자를 그리고 굴리는 것. 화면의 글과 단추는 Shake가 맡고, 여기서는 막대와 소리만 다룬다 */
@@ -155,12 +155,20 @@ export class Play {
   allow(): Promise<boolean> {
     (this.sound ??= rattle(this.load)).wake();
     const Motion = window.DeviceMotionEvent as unknown as { requestPermission?: () => Promise<string> } | undefined;
-    if (!Motion?.requestPermission) return Promise.resolve(true);
-    // 아이폰이 아직 누른 것으로 치지 않았으면 다음에 누를 때 다시 묻는다
-    return (this.asked ??= Motion.requestPermission().then((said) => said !== "denied", () => ((this.asked = null), true)));
+    if (!Motion) return Promise.resolve(false);
+    if (!Motion.requestPermission) return Promise.resolve(true);
+    if (this.asked) return this.asked;
+    // 아이폰이 아직 누른 것으로 치지 않아 되돌려 보냈으면 다음에 누를 때 다시 묻는다. 거절한 답은 다시 묻지 않는다
+    const refused = () => ((this.asked = null), false);
+    try {
+      return (this.asked = Motion.requestPermission().then((said) => said === "granted", refused));
+    } catch {
+      return Promise.resolve(false);
+    }
   }
   /** 소리가 안 나는 까닭. tap: 누르지 않고 흔들기부터 해서, late: 녹음을 아직 못 받아서. 나면 빈 글 */
   get hush(): Hush {
+    if (this.sound?.unavailable) return "off";
     return !this.sound?.on() ? "tap" : this.sound.late() ? "late" : "";
   }
   /** 단추로 흔든다 */

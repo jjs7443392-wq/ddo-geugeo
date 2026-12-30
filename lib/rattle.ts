@@ -3,16 +3,26 @@
  * public/sound/sticks.wav: 0.2초 칸 열 개. 0~6은 막대끼리 스치는 작은 소리, 7~9는 상자 벽을 치는 큰 소리.
  */
 const [SLOT, SMALL, ALL] = [0.2, 7, 10];
-export type Rattle = { /** force: 세기, many: 한꺼번에 부딪은 수, full: 상자에 찬 정도(0에서 1) */ hit: (force: number, many?: number, full?: number) => void; /** 멈춰 있으면 깨우고, 녹음을 못 받았으면 다시 받는다 */ wake: () => void; on: () => boolean; /** 녹음을 받지 못했거나 아직 받는 중인지 */ late: () => boolean; stop: () => void };
+export type Rattle = { unavailable?: boolean; /** force: 세기, many: 한꺼번에 부딪은 수, full: 상자에 찬 정도(0에서 1) */ hit: (force: number, many?: number, full?: number) => void; /** 멈춰 있으면 깨우고, 녹음을 못 받았으면 다시 받는다 */ wake: () => void; on: () => boolean; /** 녹음을 받지 못했거나 아직 받는 중인지 */ late: () => boolean; stop: () => void };
 
 /** 누른 손짓 안에서 부르거나 깨워야 휴대폰이 소리를 허락한다. 소리를 못 내는 브라우저에서는 조용히 넘어간다 */
 export function rattle(load: () => Promise<ArrayBuffer>): Rattle {
   const Ctx = typeof window === "undefined" ? undefined : (window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext);
-  if (!Ctx) return { hit() {}, wake() {}, on: () => true, late: () => false, stop() {} };
+  const silent: Rattle = { unavailable: true, hit() {}, wake() {}, on: () => false, late: () => false, stop() {} };
+  if (!Ctx) return silent;
+  let ctx: AudioContext;
+  try {
+    ctx = new Ctx();
+  } catch {
+    return silent;
+  }
   // 아이폰은 무음 모드면 웹의 소리를 끈다. 이 소리는 단추를 눌러 들으려는 것이라 영상처럼 틀게 한다. 없는 브라우저에서는 넘어간다
   const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
-  if (session) session.type = "playback";
-  const ctx = new Ctx();
+  try {
+    if (session) session.type = "playback";
+  } catch {
+    // 재생 모드를 바꿀 수 없어도 기본 모드에서 녹음을 틀 수 있다.
+  }
   let sound: AudioBuffer | null = null;
   let asking = false;
   const get = () => {

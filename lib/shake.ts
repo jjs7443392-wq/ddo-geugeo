@@ -159,3 +159,16 @@ export function sinceLine(seen: { box: string; date: string; left: number } | nu
   if (!seen || seen.box !== codeOfBox(g) || seen.date >= now || seen.left <= left) return null;
   return left === 0 ? `${koreanDate(seen.date)}에 열었을 때 남아 있던 ${seen.left}포를 그사이 다 드셨습니다.` : `${koreanDate(seen.date)}에 열었을 때보다 ${seen.left - left}포 줄었습니다.`;
 }
+
+/** 받는 날의 답은 직접 흔들어 연 뒤에만 알려 준다. */
+export function askBox(g: Given): string {
+  return `${gaveLine(g)}, 오늘 몇 포 남았을까요?\n휴대폰을 흔들어 보세요.`;
+}
+
+/** 저장한 조건 그대로 내일 다시 열었을 때. 두 분이면 두 포씩 빼되 마지막 날에는 0에서 멈춘다. */
+export function tomorrowLine(g: Given, now: string): string {
+  const { left, out } = leftOf(g, now);
+  if (!left) return `${koreanDate(out)}에 떨어졌습니다. 새로 드린 날을 적어 주세요.`;
+  const tomorrow = leftOf(g, addDays(now, 1)).left;
+  return `오늘 ${left}포, 내일 열면 ${tomorrow}포입니다. ${koreanDate(out)}에 떨어집니다.`;
+}

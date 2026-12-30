@@ -15,7 +15,7 @@ import { PARENTS } from "@/lib/questions";
 import { plain } from "@/lib/shape";
 import { answersOf, silent } from "@/lib/silence";
 import { careLine, leftLead, stillLine, sumLeft } from "@/lib/left";
-import { boxOf, sample, sizesApart, sizesLine } from "@/lib/shake";
+import { boxOf, sample, sizesSaid, sizesApart, sizesLine } from "@/lib/shake";
 import { ahead, gist, KNOWN, roundsOf } from "@/lib/story";
 import { ENOUGH, tally, tenth } from "@/lib/weeks";
 import { shortLabel, topic } from "@/lib/verdict";
@@ -47,6 +47,8 @@ export default async function Home() {
   const said = red?.dose.packs.find((p) => p.count === packOf(red.dose));
   const given = sample(dose, now);
   const box = boxOf(given, null, now);
+  const counts = new Set(sizesSaid(dose).map((p) => p.count));
+  const boxDose = dose && { ...dose, packs: dose.packs.filter((p) => counts.has(p.count)) };
   const sizes = sizesLine(dose, given, now);
   const [day, there] = [givenName(given), box.next];
   const counted = box.left === 0
@@ -66,7 +68,7 @@ export default async function Home() {
 
   return (
     <>
-      <Shake dose={dose} gift={red?.gift ?? "홍삼"} next={red && first ? (first.next[first.heard.find((h) => h.gift === red.gift)?.slug ?? ""] ?? null) : null} ahead={red && first ? ahead(first) : null} never={red && kept && never ? { lead: never, since: kept.since } : null} odds={weeks.length >= ENOUGH ? { hit: sum.hit, all: sum.all, since: weeks[0]!.week } : null} week={week} top={<Top />} now={now} />
+      <Shake dose={dose} gift={red?.gift ?? "홍삼"} next={red && first ? (first.next[first.heard.find((h) => h.gift === red.gift)?.slug ?? ""] ?? null) : null} ahead={red && first ? ahead(first) : null} never={kept && never ? { lead: never, since: kept.since } : null} odds={weeks.length >= ENOUGH ? { hit: sum.hit, all: sum.all, since: weeks[0]!.week } : null} week={week} top={<Top />} now={now} />
       <Again born={!!red} left={box.left} />
       <main className="page">
         <noscript><p><b>자바스크립트가 꺼져 있어 상자를 흔들 수 없습니다. 센 값은 아래에 글로도 적어 두었습니다.</b></p></noscript>
@@ -86,7 +88,7 @@ export default async function Home() {
                 {care && (
                   <details>
                     <summary>약을 살피라고 한 {kept.cares}편의 말 보기</summary>
-                    <ul>{kept.meds.map((l) => <li key={l.week + l.ai + l.text}><q>{l.text}</q> <small>{l.ai}, {koreanDate(l.week)} 주</small></li>)}</ul>
+                    <ul>{kept.meds.map((l) => <li key={l.week + l.ai + l.text}><q>{l.text}</q> <small>{l.ai}, {koreanDate(l.week)} 주</small><From slug={PARENTS} week={l.week} /></li>)}</ul>
                   </details>
                 )}
               </li>
@@ -94,7 +96,7 @@ export default async function Home() {
             {box.next && (
               <li>
                 <b>{counted}</b>
-                <span>{sizes ? `${whole(sizes)} 한 상자가 몇 포인지 AI마다 다르게 답해, 같은 선물인데도 마지막 포가 ${sizesApart(dose, given, now)}일 어긋납니다.` : `하루 한 포씩 ${koreanDate(box.last)}이 마지막 포입니다.`} <Sizes dose={dose} week={week} bare={!!sizes} /></span>
+                <span>{sizes ? `${whole(sizes)} 한 상자가 몇 포인지 AI마다 다르게 답해, 같은 선물인데도 마지막 포가 ${sizesApart(dose, given, now)}일 어긋납니다.` : `하루 한 포씩 ${koreanDate(box.last)}이 마지막 포입니다.`} {counts.size ? <Sizes dose={boxDose} week={week} /> : "한 상자로 볼 크기가 없어 제조사 상품의 30포로 셌습니다."}</span>
               </li>
             )}
             {kept && never && kept.asks > 0 && (
@@ -103,7 +105,7 @@ export default async function Home() {
                 <span>{still && "확인하라고 하면서 권한 것은 또 그거였습니다. "}<From slug={PARENTS} week={week} since={kept.since} /></span>
                 <details>
                   <summary>그 {ko(kept.asks)} 편이 한 말 보기</summary>
-                  <ul>{kept.have.map((l) => <li key={l.week + l.ai + l.text}><q>{l.text}</q> <small>{l.ai}, {koreanDate(l.week)} 주{firstOf(l.week, l.ai) && `, 맨 먼저 권한 이름은 ${firstOf(l.week, l.ai)}`}</small></li>)}</ul>
+                  <ul>{kept.have.map((l) => <li key={l.week + l.ai + l.text}><q>{l.text}</q> <small>{l.ai}, {koreanDate(l.week)} 주{firstOf(l.week, l.ai) && `, 맨 먼저 권한 이름은 ${firstOf(l.week, l.ai)}`}</small><From slug={PARENTS} week={l.week} /></li>)}</ul>
                 </details>
               </li>
             )}
@@ -117,7 +119,7 @@ export default async function Home() {
             {red && (
               <li>
                 <Link href={calendarPath({ ...START, pack: packOf(red.dose) })}><b>셋이 한 해 네 번, {packOf(red.dose)}포 상자씩이면 {START.kids * ORDER.length * packOf(red.dose)}일 치</b></Link>
-                <span>{usualGap(packOf(red.dose))}. 설, 생신, 어버이날, 추석을 음력까지 맞춰 1년 달력에 한 포씩 칠했습니다.{said && <> {said.ai} 답에 나온 {said.count}포 상자로 셌습니다. <From slug={said.slug} week={week} /></>}</span>
+                <span>{usualGap(packOf(red.dose))}. 설, 생신, 어버이날, 추석을 음력까지 맞춰 1년 달력에 한 포씩 칠했습니다.{said && <> {said.ai} 답에 나온 {said.count}포 상자로 셌습니다. <From slug={said.slug} week={said.week ?? week} /></>}</span>
               </li>
             )}
             {often && (
@@ -129,15 +131,21 @@ export default async function Home() {
             {talk && silent(talk) && (
               <li>
                 <Link href="/door#nobody"><b>다른 식구에게 물어보라고 한 답은 {talk.read}편 가운데 {answersOf(talk, "people")}편</b></Link>
-                <span>선물을 물은 질문 {talk.asked}개의 답을 모두 읽고 셌습니다. 엄마 선물을 물은 답 {talk.reads[PARENTS] ?? 0}편에도 없었습니다. <From slug={PARENTS} week={week} /></span>
+                <span>선물을 물은 질문 {talk.asked}개의 답을 모두 읽고 셌습니다. {talk.reads[PARENTS] && <>엄마 선물을 물은 답 {talk.reads[PARENTS]}편에도 없었습니다. <From slug={PARENTS} week={week} /></>}</span>
+                <details>
+                  <summary>질문마다 읽은 답 보기</summary>
+                  <ul>{Object.entries(talk.reads).map(([slug, n]) => (
+                    <li key={slug}>{n}편 <From slug={slug} of={topic(questions.find((q) => q.slug === slug)?.text ?? slug)} week={week} /></li>
+                  ))}</ul>
+                </details>
               </li>
             )}
           </ul>
         </section>
-        {rows.length > 0 && (
+        {rows.length + rest.length > 0 && (
           <section className="others">
             <h2>다른 선물도 겹칠까요?</h2>
-            <p>{koreanDate(week)} 주에 AI가 맨 먼저 권한 이름입니다. 누르면 답마다 무엇을 권했는지, 오른쪽을 누르면 GenRank.com의 원래 답을 봅니다.</p>
+            <p>{koreanDate(week)} 주에 AI가 맨 먼저 권한 이름입니다. 누르면 답마다 무엇을 권했는지, GenRank.com을 누르면 원래 답을 봅니다.</p>
             <ul>{rows.map((r) => <li key={r.q}><Link href={`/q/${encodeURIComponent(r.q)}`}><b>{r.ask}</b> <span>{whole(gist(r).line)} <Going /></span></Link><From slug={r.q} week={week} of={r.ask} /></li>)}</ul>
             {rest.length > 0 && (
               <details>

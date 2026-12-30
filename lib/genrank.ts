@@ -105,7 +105,8 @@ type None = { none: "NO_ANSWER" | "INCOMPLETE" };
  * 글이 늘 같은 함수로 감싸 key만 열쇠가 되게 한다. 그러니 세는 법을 고치면 key의 번호를 올린다.
  */
 const keep = <A extends unknown[], T>(make: (...args: A) => Promise<T>, key: string, revalidate: number) =>
-  unstable_cache((...args: A) => make(...args), [key], { revalidate });
+  // 같은 주여도 모의 서버에서 받은 답이 실제 질문의 기록으로 남지 않게 한다.
+  unstable_cache((...args: A) => make(...args), [key, new URL(BASE).origin], { revalidate });
 
 /** 선물 질문의 그 주 답. turn은 덜 온 답을 다시 받을 때 저장 열쇠를 바꾸려고 둔다. */
 const loadBook = keep(

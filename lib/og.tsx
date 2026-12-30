@@ -13,8 +13,8 @@ const picture = async (name: string) => `data:image/png;base64,${(await asset(`$
 type Box = { label: string; color?: string };
 type Props = { title: string; lead: string; boxes: Box[]; scene?: "cabinet" | "pots"; face?: "blank" | "side" | "smile"; week?: string; /** 엄마 말풍선 */ says?: string; /** 겹친 상자에 걸려 문이 안 닫힌 장롱. 이름을 문 사이로 옮겨 적는다 */ stuck?: boolean };
 
-/** 제목 글꼴에 없는 글자(è 같은)는 기본 글자로 바꾸고, 이름인 "또 그거"는 줄 끝에서 갈라지지 않게 붙인다 */
-const fit = (text: string) => bare(text).replaceAll("또 그거", "또\u00a0그거");
+/** 제목 글꼴에 없는 글자(è 같은)는 기본 글자로 바꾼다. 줄 붙임 공백은 내장 글꼴에 없어 일반 공백으로 그린다 */
+const fit = (text: string) => bare(text).replaceAll("\u00a0", " ");
 
 /** 단톡방에 주소를 붙였을 때 보이는 그림. 화면과 같은 장롱에 같은 상자를 쌓는다. */
 export async function roomImage({ title, lead, boxes, scene = "cabinet", face = "blank", week, says, stuck }: Props) {
@@ -33,7 +33,7 @@ export async function roomImage({ title, lead, boxes, scene = "cabinet", face = 
         ? boxes.slice(0, 6).map((b, i) => (
             <div key={i} style={{ position: "absolute", left: 560 + (i % 3) * 138, top: i < 3 ? 100 : 316, display: "flex", width: 190, height: 209 }}>
               <img src={pot} width={190} height={209} />
-              <div style={{ position: "absolute", left: 0, right: 0, top: 162, display: "flex", justifyContent: "center", color: "#fff", fontSize: 13 }}>{b.label}</div>
+              <div style={{ position: "absolute", left: 0, right: 0, top: 162, display: "flex", justifyContent: "center", color: "#fff", fontSize: 13 }}>{fit(b.label)}</div>
             </div>
           ))
         : (
@@ -42,7 +42,7 @@ export async function roomImage({ title, lead, boxes, scene = "cabinet", face = 
               {boxes.slice(0, 6).map((b, i) => (
                 <div key={i} style={{ position: "absolute", left: 91, bottom: 76 + i * 68.5, display: "flex", width: 248, height: 79 }}>
                   <img src={boxOf[b.color ?? ""] ?? red} width={248} height={79} />
-                  <div style={{ position: "absolute", left: stuck ? 56 : 16, top: 30, color: "#fff", fontSize: 24, width: stuck ? 156 : 176, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis", display: "block" }}>{b.label}</div>
+                  <div style={{ position: "absolute", left: stuck ? 56 : 16, top: 30, color: "#fff", fontSize: 24, width: stuck ? 156 : 176, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis", display: "block" }}>{fit(b.label)}</div>
                 </div>
               ))}
               {doors && <img src={doors} width={516} height={545} style={{ position: "absolute", left: -43, top: 0 }} />}
@@ -52,7 +52,7 @@ export async function roomImage({ title, lead, boxes, scene = "cabinet", face = 
       <img src={person} width={pots ? 210 : 260} height={pots ? 365 : 366} style={{ position: "absolute", right: pots ? -8 : 8, bottom: 22 }} />
       {says && (
         <div style={{ position: "absolute", right: 30, top: 118, display: "flex", padding: "20px 30px 16px", borderRadius: 34, background: "#fffdf3", fontSize: 46, letterSpacing: -2, boxShadow: "0 6px 6px rgba(60, 30, 10, .22)" }}>
-          {says}
+          {fit(says)}
           <div style={{ position: "absolute", right: 92, bottom: -14, width: 30, height: 30, background: "#fffdf3", transform: "rotate(45deg)", display: "flex" }} />
         </div>
       )}
@@ -84,7 +84,7 @@ export async function calendarImage({ title, lead, boxes, pack, says, one }: { t
       <img src={`data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`} width={w} height={h} style={{ position: "absolute", left: 605, top: 128 }} />
       <img src={person} width={244} height={343} style={{ position: "absolute", right: 14, bottom: 18 }} />
       <div style={{ position: "absolute", right: 34, top: 138, display: "flex", padding: "18px 28px 14px", borderRadius: 32, background: "#fffdf3", fontSize: 44, letterSpacing: -2, boxShadow: "0 6px 10px rgba(60, 30, 10, .34)" }}>
-        {says}
+        {fit(says)}
         <div style={{ position: "absolute", right: 80, bottom: -13, width: 28, height: 28, background: "#fffdf3", transform: "rotate(45deg)", display: "flex" }} />
       </div>
     </div>,
@@ -122,7 +122,7 @@ export async function shakeImage({ title, lead, left, all, week, says }: { title
       {/* 점토 상자 그림은 앞면보다 모서리만큼 크다(app/shake.css와 같은 비) */}
       <img src={box} width={574} height={388} style={{ position: "absolute", left: 589, top: 199 }} />
       <img src={`data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`} width={w} height={h} style={{ position: "absolute", left: 596, top: 212 }} />
-      <div style={{ position: "absolute", left: 640, top: 70, display: "flex", padding: "20px 30px 16px", borderRadius: 34, background: "#fffdf3", fontSize: 46, letterSpacing: -2, boxShadow: "0 6px 6px rgba(60, 30, 10, .22)" }}>{says}</div>
+      <div style={{ position: "absolute", left: 640, top: 70, display: "flex", padding: "20px 30px 16px", borderRadius: 34, background: "#fffdf3", fontSize: 46, letterSpacing: -2, boxShadow: "0 6px 6px rgba(60, 30, 10, .22)" }}>{fit(says)}</div>
       <div style={{ position: "absolute", left: 64, bottom: 40, display: "flex", fontSize: 24 }}>{`출처: GenRank.com, ${week.slice(0, 4)}년 ${koreanDate(week)} 주`}</div>
     </div>,
     { ...OG_SIZE, fonts: [{ name: "Gmarket", data: font, weight: 700, style: "normal" }] },
