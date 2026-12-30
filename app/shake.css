@@ -1,7 +1,7 @@
 /*
   사기 전에 흔들어 보는 상자(첫 화면)
 
-  휴대폰   글 → 상자 → 단추 순서로 한 화면. 상자가 있는 .table은 화면 높이에서 글과 단추 자리(21.5rem)를 뺀 만큼이라, 320×568부터 430×932까지 밀지 않고 단추까지 보인다.
+  휴대폰   글 → 상자 → 단추 순서로 한 화면. 상자가 있는 .table은 화면 높이에서 글과 출처 링크와 단추 자리(24.7rem)를 뺀 만큼이라, 320×568부터 430×932까지 밀지 않고 단추까지 보인다.
   넓은 화면 왼쪽에 글과 단추, 오른쪽에 상자. 장판은 양쪽을 가로지른다.
   상자의 크기는 .table을 재는 단위(cqw, cqh)로만 정한다. 막대의 굵기는 상자 크기에서 나오므로 글자 크기와 상관없이 늘 상자에 꽉 찬다.
 */
@@ -109,7 +109,7 @@
   .ours .line:has(button:nth-of-type(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 /* 좁으면 드린 날과 다 드시는 날이 세 줄이 되기도 한다 */
-@media (max-width: 21.99rem) { .speak { min-height: calc(var(--big) * 2.48 + 5.3rem); } .ours { padding-inline: .7rem; } .ours .line { gap: .3rem; } .ours .line button { padding-inline: 0; letter-spacing: -.04em; } .sizes { left: 1.25rem; } .sizes span { display: none; } }
+@media (max-width: 21.99rem) { .ours { padding-inline: .7rem; } .ours .line { gap: .3rem; } .ours .line button { padding-inline: 0; letter-spacing: -.04em; } .sizes { left: 1.25rem; } .sizes span { display: none; } }
 /* cqw와 cqh를 모르는 2022년 전 브라우저: 가장 작은 화면에 맞춘 크기로 둔다 */
 @supports not (width: 1cqw) {
   .table > * { --h: 10.5rem; }
@@ -145,10 +145,13 @@
   .speak .from { text-wrap: balance; }
   .ground .sub { padding-inline: .7rem; }
   .ground .main { text-wrap: balance; }
-  .shake[data-step=open] .table:has(.sizes) { min-height: 17rem; }
+  /* 보통 글씨에서는 240px이라 칸이 늘지 않는다. 글씨를 키웠을 때만 상자 크기 단추의 자리를 더 준다 */
+  .shake[data-step=open] .table:has(.sizes) { min-height: 15rem; }
   .sizes { left: 4%; max-width: 92%; overflow-x: auto; }
   .sizes button { flex-shrink: 0; }
 }
+/* 320px에서는 첫 설명이 세 줄이 된다. 한 줄의 자리를 늘 비워 둬서 흔들 때 상자가 올라가지 않게 한다 */
+@media (max-width: 21.99rem) { .speak { min-height: calc(var(--big) * 2.48 + 8.5rem); } }
 @media (orientation: landscape) and (min-width: 600px) and (max-height: 540px) {
   .shake { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 1rem; padding-inline: max(20px, env(safe-area-inset-left), env(safe-area-inset-right)); }
   .shake > .top { grid-column: 1 / -1; padding: 0; min-height: 2.75rem; }
@@ -159,11 +162,10 @@
   .face b { font-size: min(1.6rem, 10cqh); }
   .face span { font-size: min(1rem, 6.5cqh); }
 }
-@media (max-height: 620px) and (orientation: portrait) {
+@media (max-height: 639px) and (orientation: portrait) {
   .shake > .top { min-height: 2.75rem; }
   .speak { --big: 1.45rem; min-height: 11.2rem; gap: .2rem; }
   .speak p { line-height: 1.35; }
-  .table { height: 202px; }
-  .shake[data-step=open] .table:has(.sizes) { min-height: 240px; }
+  .table { height: 240px; }
 }
 

@@ -354,7 +354,7 @@ export function Shake({ dose, gift, next, ahead, never, odds, week, top, now: bu
       <div className="ground">
       <div className="acts" ref={acts}>
         {step === "closed" && <button type="button" className="main" onClick={start} disabled={busy}>{busy ? "흔드는 중" : "흔들어 보기"}</button>}
-        {step === "open" && (box.left > 0 && box.next ? <button type="button" className="main" onClick={untilNext} disabled={busy}>{day}까지 하루 {given.eaters > 1 ? "두" : "한"} 포씩 드시면?</button> : again)}
+        {step === "open" && (box.left > 0 && box.next ? <button type="button" className="main" onClick={untilNext} disabled={busy}>{day}까지 하루 {given.eaters > 1 ? "두" : "한"}{"\u00a0포씩"} 드시면?</button> : again)}
         {step === "day" && again}
         {step === "each" && <><button type="button" className="main" onClick={() => buy("one")}>한 사람만 사기</button><button type="button" className="sub" onClick={() => buy("rest")}>다른 선물로</button></>}
         {step === "one" && !over && !mine && (
